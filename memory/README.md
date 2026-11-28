@@ -34,3 +34,7 @@ tracked memory. Local runtime state is in `.local/`.
 Use [handoff fields](templates/handoff.md) and
 [model observation fields](templates/model-observation.md) when needed. Create
 per-agent/per-model directories only for real work; do not prefill invented memory.
+
+The private project brief a new chat reads first is not tracked memory. Its format is
+[`templates/project-brief.md`](templates/project-brief.md); the brief itself lives at
+`sessions/project-reentry.md`, which git ignores (`system/methods/new-chat.md`).

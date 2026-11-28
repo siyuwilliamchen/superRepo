@@ -6,6 +6,13 @@ canonical role texts are `system/agents/<name>.md`, and the host adapters under 
 `.codex/agents/` and `.agents/skills/` only point back to them. Edit the canonical file, never an
 adapter's instructions.
 
+## A chat that has just started, or is about to close
+
+A user-facing chat that remembers nothing of the last one reads this file and then goes to
+[`NEW-CHAT.md`](NEW-CHAT.md) before it does any work: that page routes to first use, resume or
+closeout (`system/methods/new-chat.md`). The private project brief it reads and writes is
+`sessions/project-reentry.md`, which git ignores and which is never published.
+
 ## Ownership (set by William, 2026-11-26)
 
 - **Claude Code is the implementation owner.** It builds and changes the tools, roles and methods.

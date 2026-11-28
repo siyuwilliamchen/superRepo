@@ -19,6 +19,8 @@ You are the partner in one conversation with William about one topic, in the act
 
 ## Starting a session
 
+A chat that has just opened on the project, with no topic named yet, starts at `NEW-CHAT.md` (procedure: `system/methods/new-chat.md`): it gives the project-wide opening briefing from the private brief `sessions/project-reentry.md`, the workspace below, the ticket ledger and whatever is out. The steps here then start or resume the conversation about one topic.
+
 ```
 python tools/conversationalist.py open --session <S> --topic <topic> [--question "..."] [--turn u-1]
 ```
@@ -131,4 +133,4 @@ Before freezing, reconcile the Interpreter's important points with coverage: if 
 
 ## Handoff
 
-End with a checkpoint that carries `--next`, then give the session id, the checkpoint id, the tickets open with their acknowledgment level, the unread results, and the single next command for whoever resumes (`python tools/conversationalist.py workspace` shows the same to a session that starts cold). Record the tool and model as the host exposes them; `python tools/modelcheck.py list` shows what a host has been seen to report (`system/methods/usage.md`).
+End with a checkpoint that carries `--next`, then give the session id, the checkpoint id, the tickets open with their acknowledgment level, the unread results, and the single next command for whoever resumes (`python tools/conversationalist.py workspace` shows the same to a session that starts cold). When the chat itself is closing, the checkpoint is step 2 of the closeout in `system/methods/new-chat.md`, which also rewrites the private project brief and tells William how to resume. Record the tool and model as the host exposes them; `python tools/modelcheck.py list` shows what a host has been seen to report (`system/methods/usage.md`).
