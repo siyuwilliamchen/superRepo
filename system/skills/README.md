@@ -19,9 +19,9 @@ These links make workflows accessible to all agents. Native automatic discovery
 is host-specific and is not installed by this scaffold. Add a thin host adapter
 only when needed, pointing back to the canonical workflow.
 
-Agent definitions live in `system/agents/` (see [roles](../agents/roles.md)): `research-agent`,
-`report-writer`, `rev-technical`, `rev-reader`, `rev-plain-format`, `rev-editor`,
-`law-boundary-research`, `legal-document-breakdown`, `evaluator`.
+Agent definitions live in `system/agents/`. [Roles](../agents/roles.md) lists every one under its
+roster category (Research, Interpreter, Conversationalist, Miscellaneous) and says which can be
+dispatched; `workflow/roster.json` is the machine-readable list.
 
 Host adapters (thin; they only point to the canonical file):
 
