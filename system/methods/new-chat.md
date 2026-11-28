@@ -114,9 +114,12 @@ the Coordinator does its work, never in a copy opened to read.
   whether the worker behind it is still running or has finished. A merged one says the change
   landed, not that the follow-up is done. A `claimed` ticket says a worker took it, not that the
   worker is alive.
-- An unread result stays unread until the user has been told. `python tools/conversationalist.py
-  catchup --session <S>` brings each one in once, with its provenance, and sets the read mark; run
-  it when the result is about to be said, not before. Nothing else sets that mark.
+- A result that came back is told once, through the tool. `python tools/conversationalist.py
+  catchup --session <S>` prints the sentences to say, with the result's provenance, and sets the
+  read mark. Run it while giving the briefing and say what it prints as the first lines. Until
+  then the result stays unread: do not retell it from the inbox file or from `show`, do not ask
+  the user whether to bring it in, and do not run `catchup` without saying what it printed.
+  Nothing else sets the mark.
 - The next action is the first that applies: unread results, then a blocker that needs the user's
   word, then the recorded next action. When the brief and `workspace` record different next
   actions, give both with their dates and ask.
@@ -127,7 +130,7 @@ Fixed order, about fifteen lines, plain words. A part with nothing in it is kept
 
 | Part | Content |
 |---|---|
-| New since the brief | Results that came back, blockers that appeared, states that changed since the `Updated` date. Or: nothing new in what could be checked. |
+| New since the brief | Results that came back, in the words `catchup` prints; blockers that appeared; states that changed since the `Updated` date. Or: nothing new in what could be checked. |
 | Where things stand | The project and its first priority, in one line |
 | Out with others | Each ticket, pull request and worker by reference, with its state and one mark: `live`, `last known` (date and source) or `not checked` (reason) |
 | Waiting on the user | Unresolved decisions and proposals that need a word |
@@ -153,10 +156,14 @@ The brief is rewritten on a material change, not on every turn. A material chang
 
 How to write it:
 
-1. Read the file again first. When its `Updated` line is newer than the one this chat read at the
+1. Before the first write of a chat, read the format (`memory/templates/project-brief.md`). The
+   brief already on disk is not a substitute for it.
+2. Read the brief again. When its `Updated` line is newer than the one this chat read at the
    start, another chat has written since: merge the two, do not overwrite, and tell the user.
-2. Rewrite the whole file in the format, with a new `Updated` line that names the change.
-3. In a topic conversation the existing tools carry their own part: `decide` for a decision in the
+3. Rewrite the whole file in the format, with a new `Updated` line that names the change. A
+   ticket, a result and a pull request appear by reference and state only. What a result says
+   stays in the conversation's record and is not copied into the brief.
+4. In a topic conversation the existing tools carry their own part: `decide` for a decision in the
    user's words, `checkpoint` at the close of a round. The brief refers to them (`D-2` in `S-...`,
    `cp-4`) and does not repeat them.
 
@@ -193,7 +200,7 @@ unknown until the sources have been read.
 
 | Situation | What to do | What to say |
 |---|---|---|
-| The host cannot run commands | Read the files: the brief; `sessions/workspace.json`, which names the latest checkpoint file; `sessions/<S>/inbox.jsonl`; for a ticket, its file under `workflow/outbox/` and the last file in `workflow/events/<ticket>/`, whose name is the last event | "Read from files, not checked by the tools." Ticket states are last known. |
+| The host cannot run commands | Read the files: the brief; `sessions/workspace.json`, which names the latest checkpoint file; `sessions/<S>/inbox.jsonl`; for a ticket, its file under `workflow/outbox/` and the last file in `workflow/events/<ticket>/`, whose name is the last event | "Read from files, not checked by the tools." Ticket states are last known. A result read from the inbox file is told with its ticket and question, and the brief notes under `Owed to the user` that it was told and that its read mark could not be set. |
 | The host cannot read the checkout | Ask the user to paste `sessions/project-reentry.md` | "This briefing is the pasted brief as of its date. Nothing in it was checked." |
 | The host cannot write files | At a material change and at close, print the updated brief for the user to save at `sessions/project-reentry.md` | "The brief on disk is not updated; this text is the current one." |
 | A command answers `invalid choice`, or a tool file is absent | The checkout is on an older revision. Use the file fallbacks of the first row. | Name the branch and revision. Do not update the checkout unasked. |
