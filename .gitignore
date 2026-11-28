@@ -5,7 +5,8 @@
 .local/
 
 # private session data: turns, outlines, decisions, inboxes, spoken records, briefs,
-# and the workspace pointer (sessions/workspace.json)
+# the workspace pointer (sessions/workspace.json) and the private project brief
+# (sessions/project-reentry.md)
 sessions/
 
 # generated editions and previews (publication builds)

@@ -6,6 +6,8 @@ William, the watchdog, the ledger pilot and the publication handoff, with their 
 2026-11-26 from the components finished that day in the SiyuJournal worktree
 `.claude/worktrees/conversationalist`.
 
+**Opening a new chat on this project, or closing one?** Start at [`NEW-CHAT.md`](NEW-CHAT.md).
+
 What this repository is not: it holds no domain content (no field folders, research cards,
 pages, claim maps or ledger inventories of a vault) and no private session data
 (`sessions/` is ignored). Those stay in each vault; this repository is the machinery.

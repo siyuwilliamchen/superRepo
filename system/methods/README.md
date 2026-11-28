@@ -6,6 +6,7 @@ do not apply. These methods evaluate the AI's work, never William's learning.
 
 | Work | Entry | Result |
 |---|---|---|
+| Open, resume or close a user-facing chat | [New chat](new-chat.md), entry point [`NEW-CHAT.md`](../../NEW-CHAT.md), [brief format](../../memory/templates/project-brief.md) | A fresh opening briefing (what is new or blocked, what is out with its state marked live, last known or not checked, the next action); a private project brief under `sessions/`, rewritten on material changes and at close |
 | Start/resume a task | [Context skill](../skills/liveos-context/SKILL.md) | Scoped rules, memory, cards, evidence and a worker handoff |
 | Add supplied material or file finished research | [Content intake](content-intake.md) | Sources registered, notes connected, indexes and memory updated, dated receipt |
 | Reason from evidence | [LifeOS method](<../../Project_Management/LifeOS Method.md>) | A bounded judgment with competing explanation and a test |
