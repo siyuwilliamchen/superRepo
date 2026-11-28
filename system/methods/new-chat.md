@@ -234,3 +234,26 @@ section anchor and repository path in the three documents resolves; none of them
 path; every tool command and flag they give exists; the read commands of "Sources" change no file
 in a root that holds a claimed ticket and no lease, and report an empty root as empty; the brief's
 path is ignored by git while the format is tracked; the format keeps its headings in order.
+
+**Live runs, 2026-11-28.** A fresh clone of the branch, in a folder whose path holds a space, was
+given an invented project: one conversation with one decision and one checkpoint, one research
+ticket, and a brief written before that ticket finished, so the brief was stale on purpose. A new
+Claude Code session on a small model (`claude -p --model haiku --safe-mode`, with the tools Read,
+Glob, Grep, Bash and Write) was told only `Read NEW-CHAT.md and brief me.` It found the resume
+case, brought the returned result in through `catchup` and opened with it, gave the ledger's
+tickets as live and the pull request it could not find as not checked, said that the watchdog had
+never run, read the format and rewrote the brief with a `material change` line. A second new
+session was told only `Close out with NEW-CHAT.md.` It wrote a checkpoint with the existing tool,
+rewrote the brief `at close` with every heading, checked that `workspace` named the new
+checkpoint, and said how to resume and what closing does not do. After both, `workflow/` was
+byte-for-byte what it was before.
+
+**What the runs corrected, and what they left.** A first opening run retold the result from the
+ledger without `catchup` and rewrote the brief without reading the format, copying the result's
+text into it; the sentences on both were tightened after it. In the run after that, one line of the
+brief still carried a few words of the result until the closeout removed the finished item.
+
+**Not shown.** A host other than Claude Code. A host that cannot run commands, cannot write, or
+cannot read the checkout: those fallbacks are written from the layout of the files, and no host
+has run them. Two chats writing one brief. A chat opened in a linked worktree of a checkout that
+holds real state.
