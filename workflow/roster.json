@@ -1,8 +1,115 @@
 {
-  "schema_version": 1,
-  "about": "Machine-readable role roster. The Coordinator routes by capability and scope, never by name, so a provider can be replaced without changing topic files or the ticket format. Canonical role text lives in system/agents/<name>.md; adapters only point at it.",
+  "schema_version": 2,
+  "about": "Machine-readable role roster. Every role sits in exactly one of four categories (Research, Interpreter, Conversationalist, Miscellaneous) and has one kind. The categories are for reading; routing is unchanged: the Coordinator routes by capability and scope, never by name or category, so a provider can be replaced without changing topic files or the ticket format. Canonical role text lives in system/agents/<name>.md; adapters only point at it. The categories are explained in system/agents/roles.md and checked by tools/tests/test_roster.py.",
+  "kinds": {
+    "agent": "Dispatchable. A model-run role with canonical role text that advertises at least one capability; the Coordinator routes tickets of that kind to it.",
+    "human-facing": "A model-run role that talks with the user and files requests. It holds no routed capability and never claims a ticket.",
+    "service": "Ordinary code with no model call, run as a process. It cannot be dispatched and never claims a ticket.",
+    "adjunct": "A model-run role with canonical role text that a method starts inside another run. No ticket kind routes to it."
+  },
+  "categories": {
+    "research": {
+      "title": "Research",
+      "purpose": "Establish the evidence that can settle one bounded question, and say what is still missing.",
+      "example": "Asked who can stop a company from borrowing, Research returns the board provision and the investor-consent clause with exact locators, and marks what it looked for and did not find.",
+      "groups": {
+        "supervision": {
+          "title": "Supervision and scoping",
+          "what": "Turn a question into bounded research tickets (the question, the competing explanations, the evidence that would tell them apart, the done-when test), choose between the general worker and a specialist, keep waves small, and check what comes back. Supervision decides what is asked; it does not gather evidence.",
+          "no_role": "A function, not a dispatchable agent: there is no canonical role text for a research supervisor. Whoever files the research ticket does the scoping: the Conversationalist in a conversation, or the session that runs a batch of research cards."
+        },
+        "workers": {
+          "title": "Research workers",
+          "what": "Take one scoped ticket each and return findings with tagged evidence and a source manifest. One general worker and two legal specialists; all three advertise the same capability, research. The legal specialists are research workers, not a category of their own; each falls back to the general worker, and it to them."
+        }
+      }
+    },
+    "interpreter": {
+      "title": "Interpreter",
+      "purpose": "Work out what follows from gathered evidence in its domain, and under which conditions the conclusion changes.",
+      "example": "Given the board provision and the consent clause, the Interpreter applies the corporate-law profile and keeps apart who may authorise the borrowing, whose consent the contract requires, and what remedy follows if someone proceeds without it.",
+      "groups": {
+        "interpreter": {
+          "title": "Interpreter",
+          "what": "One dispatchable agent. The domain is selected per topic, not per agent: the same role text applies whichever profile the topic names."
+        }
+      },
+      "domains": {
+        "selection": "A topic selects its domain through its profile, topics/<topic>/profile.md, which lists what that domain must keep apart. The Interpreter records the domain and the profile in the first fields of every claim map and stops when the topic has no profile. A compound question with two domains gets one explicit question per domain.",
+        "available": [
+          {
+            "domain": "corporate-law",
+            "what": "Formal authority, practical ability to act or block, who can enforce, the remedy, and what observed enforcement establishes.",
+            "status": "Profile written and applied on 2026-11-26. A profile is a topic file in the vault that owns the topic; this repository ships none."
+          }
+        ],
+        "planned": [
+          {
+            "domain": "quantitative-research",
+            "what": "What was known at decision time, how the signal was built, which assumptions drove the test, whether costs or another sample change the result.",
+            "status": "Planned specialist. Named in the design (docs/design/LiveOS_Research_Conversation_Spec.md, section 3); no profile written, nothing to dispatch."
+          },
+          {
+            "domain": "formal-mathematics",
+            "what": "The exact statement, hypotheses, dependencies and proof status; a checked proof, an informal argument and an open obligation labelled apart.",
+            "status": "Planned specialist. Named in the design (docs/design/LiveOS_Research_Conversation_Spec.md, section 3); no profile written, nothing to dispatch."
+          }
+        ]
+      }
+    },
+    "conversationalist": {
+      "title": "Conversationalist",
+      "purpose": "Carry the conversation with the user and move every request and result between roles.",
+      "example": "The user challenges one inference mid-conversation. The Conversationalist files an interpret ticket, says truthfully how far the request has got, and keeps talking; the Coordinator persists the ticket, leases it to a worker and puts the result in the session inbox, and the Conversationalist brings it back at a natural pause.",
+      "groups": {
+        "human-facing": {
+          "title": "Human-facing role",
+          "what": "The one role that talks with the user. It decides what to raise, files every request, brings delayed results back with their provenance and freezes the writing brief. It never researches, interprets or writes pages."
+        },
+        "coordinator-service": {
+          "title": "Coordinator service",
+          "what": "Durable routing and recovery behind the conversation: tickets, receipts, leases, exactly-once follow-on, delivery, stall guard. A service, not an agent: ordinary code, no model call, never dispatched."
+        }
+      }
+    },
+    "miscellaneous": {
+      "title": "Miscellaneous",
+      "purpose": "Everything that supports the three roles above: writing the result up, reviewing it, keeping the store clean, watching the machinery and building it.",
+      "example": "Once the user says \"write it\", the report writer turns the frozen brief into publication sources, the revision fleet reviews and edits the article, and the watchdog notices if any of that work stalls.",
+      "groups": {
+        "writing": {
+          "title": "Writing",
+          "what": "Turn a frozen writing brief into publication sources that build to HTML and PDF."
+        },
+        "reviewing": {
+          "title": "Reviewing",
+          "what": "The revision fleet (three single-purpose reviewers and one editor, adjuncts started by system/methods/revision-fleet.md) and the structure-use evaluator, a dispatchable agent that verifies a handoff."
+        },
+        "housekeeping": {
+          "title": "Housekeeping",
+          "what": "Census, cleanup proposal, and applying only the approved groups."
+        },
+        "watchdog": {
+          "title": "Watchdog",
+          "what": "An independent service that notices a dead or late Coordinator, dead relays, interrupted jobs and overdue attempts, and escalates through the Coordinator only."
+        },
+        "development": {
+          "title": "Development",
+          "what": "Build and change the tools, role texts and methods of this repository, on a build ticket."
+        },
+        "other": {
+          "title": "Other supporting roles",
+          "what": "The place for a supporting role that fits none of the groups above.",
+          "no_role": "Empty today. The integration owner named in system/coordination.md is a responsibility an assigned worker holds for one task, with no role text and no roster entry."
+        }
+      }
+    }
+  },
   "roles": {
     "research-agent": {
+      "category": "research",
+      "group": "workers",
+      "kind": "agent",
       "definition": "system/agents/research-agent.md",
       "capabilities": ["research"],
       "adapters": {"claude-code": ".claude/agents/research-agent.md", "codex": ".codex/agents/research-agent.toml"},
@@ -13,6 +120,9 @@
       "fallback": ["law-boundary-research", "legal-document-breakdown"]
     },
     "law-boundary-research": {
+      "category": "research",
+      "group": "workers",
+      "kind": "agent",
       "definition": "system/agents/law-boundary-research.md",
       "capabilities": ["research"],
       "adapters": {"claude-code": ".claude/agents/law-boundary-research.md", "codex": ".codex/agents/law-boundary-research.toml"},
@@ -24,6 +134,9 @@
       "fallback": ["research-agent"]
     },
     "legal-document-breakdown": {
+      "category": "research",
+      "group": "workers",
+      "kind": "agent",
       "definition": "system/agents/legal-document-breakdown.md",
       "capabilities": ["research"],
       "adapters": {"claude-code": ".claude/agents/legal-document-breakdown.md", "codex": ".codex/agents/legal-document-breakdown.toml"},
@@ -35,6 +148,9 @@
       "fallback": ["research-agent"]
     },
     "interpreter": {
+      "category": "interpreter",
+      "group": "interpreter",
+      "kind": "agent",
       "definition": "system/agents/interpreter.md",
       "capabilities": ["interpret"],
       "adapters": {"claude-code": ".claude/agents/interpreter.md", "codex": ".codex/agents/interpreter.toml"},
@@ -46,28 +162,10 @@
       "output": "claim map: conclusions, relationships, rival readings, boundaries",
       "fallback": []
     },
-    "report-writer": {
-      "definition": "system/agents/report-writer.md",
-      "capabilities": ["write"],
-      "adapters": {"claude-code": ".claude/agents/report-writer.md", "codex": ".codex/agents/report-writer.toml"},
-      "tool": "tools/publish.py",
-      "reads": ["topics/**", "*/research/**", "*/pages/**", "reports/**"],
-      "writes": ["*/pages/**", "*/graphs/**", "reports/**", "workflow/events/**"],
-      "input": "frozen writing brief",
-      "output": "publication sources that build to HTML and PDF",
-      "fallback": []
-    },
-    "vault-cleanup": {
-      "definition": "system/agents/vault-cleanup.md",
-      "capabilities": ["diagnose"],
-      "adapters": {"claude-code": ".claude/agents/vault-cleanup.md", "codex": ".codex/agents/vault-cleanup.toml"},
-      "reads": ["**"],
-      "writes": ["catalog/audits/**", "workflow/events/**"],
-      "input": "diagnose ticket",
-      "output": "cleanup proposal; applies only approved groups",
-      "fallback": []
-    },
     "conversationalist": {
+      "category": "conversationalist",
+      "group": "human-facing",
+      "kind": "human-facing",
       "definition": "system/agents/conversationalist.md",
       "capabilities": [],
       "requests": ["research", "interpret", "write"],
@@ -97,7 +195,125 @@
       },
       "fallback": []
     },
+    "coordinator": {
+      "category": "conversationalist",
+      "group": "coordinator-service",
+      "kind": "service",
+      "definition": "system/methods/coordinator.md",
+      "capabilities": [],
+      "tool": "tools/coordinator.py",
+      "reads": ["workflow/**", "topics/**", "sessions/<session>/**", ".local/workflow/**"],
+      "writes": ["workflow/**", "sessions/<session>/inbox.jsonl", ".local/workflow/**"],
+      "input": "submit, claim, progress, complete and fail calls from the roles; the clock, for reconcile",
+      "output": "tickets, receipts, lifecycle events, leases, exactly-once follow-on tickets, results in the session inbox",
+      "note": "a service, not an agent: ordinary code that makes no model call, the only writer of workflow/. It routes tickets and never claims one. Added to the roster 2026-11-28 so that every role is listed once; it does not read its own entry.",
+      "fallback": []
+    },
+    "report-writer": {
+      "category": "miscellaneous",
+      "group": "writing",
+      "kind": "agent",
+      "definition": "system/agents/report-writer.md",
+      "capabilities": ["write"],
+      "adapters": {"claude-code": ".claude/agents/report-writer.md", "codex": ".codex/agents/report-writer.toml"},
+      "tool": "tools/publish.py",
+      "reads": ["topics/**", "*/research/**", "*/pages/**", "reports/**"],
+      "writes": ["*/pages/**", "*/graphs/**", "reports/**", "workflow/events/**"],
+      "input": "frozen writing brief",
+      "output": "publication sources that build to HTML and PDF",
+      "fallback": []
+    },
+    "vault-cleanup": {
+      "category": "miscellaneous",
+      "group": "housekeeping",
+      "kind": "agent",
+      "definition": "system/agents/vault-cleanup.md",
+      "capabilities": ["diagnose"],
+      "adapters": {"claude-code": ".claude/agents/vault-cleanup.md", "codex": ".codex/agents/vault-cleanup.toml"},
+      "reads": ["**"],
+      "writes": ["catalog/audits/**", "workflow/events/**"],
+      "input": "diagnose ticket",
+      "output": "cleanup proposal; applies only approved groups",
+      "fallback": []
+    },
+    "rev-technical": {
+      "category": "miscellaneous",
+      "group": "reviewing",
+      "kind": "adjunct",
+      "definition": "system/agents/rev-technical.md",
+      "capabilities": [],
+      "started_by": "system/methods/revision-fleet.md, wave 1",
+      "adapters": {"claude-code": ".claude/agents/rev-technical.md", "codex": ".codex/agents/rev-technical.toml"},
+      "reads": ["*/pages/**", "*/research/**", "*/sources/**", "*/reviews/**", "reports/**"],
+      "writes": ["*/reviews/**"],
+      "input": "the fleet brief for one article",
+      "output": "technical.md: the ranked structural list and advice on the deduction from source to structure",
+      "note": "an adjunct of the revision fleet: started by the session that runs the fleet, not by a ticket. Advises only; never edits pages.",
+      "fallback": []
+    },
+    "rev-reader": {
+      "category": "miscellaneous",
+      "group": "reviewing",
+      "kind": "adjunct",
+      "definition": "system/agents/rev-reader.md",
+      "capabilities": [],
+      "started_by": "system/methods/revision-fleet.md, wave 1 (blind) and wave 2 (compare)",
+      "adapters": {"claude-code": ".claude/agents/rev-reader.md", "codex": ".codex/agents/rev-reader.toml"},
+      "reads": ["*/reviews/**", "*/pages/**"],
+      "writes": ["*/reviews/**"],
+      "input": "stage 1: only the boxed core path of one article; stage 2: its own synopsis, the technical review and the pages",
+      "output": "reader-blind.md, then reader-compare.md",
+      "note": "an adjunct of the revision fleet: started by the session that runs the fleet, not by a ticket. Stage 1 starts with an empty context and reads nothing but the core-path text. Advises only; never edits pages.",
+      "fallback": []
+    },
+    "rev-plain-format": {
+      "category": "miscellaneous",
+      "group": "reviewing",
+      "kind": "adjunct",
+      "definition": "system/agents/rev-plain-format.md",
+      "capabilities": [],
+      "started_by": "system/methods/revision-fleet.md, wave 1",
+      "adapters": {"claude-code": ".claude/agents/rev-plain-format.md", "codex": ".codex/agents/rev-plain-format.toml"},
+      "reads": ["*/pages/**", "*/reviews/**", "reports/**"],
+      "writes": ["*/reviews/**"],
+      "input": "the fleet brief for one article",
+      "output": "plain-format.md with exact fixes, links.json",
+      "note": "an adjunct of the revision fleet: started by the session that runs the fleet, not by a ticket. Advises only; never edits pages.",
+      "fallback": []
+    },
+    "rev-editor": {
+      "category": "miscellaneous",
+      "group": "reviewing",
+      "kind": "adjunct",
+      "definition": "system/agents/rev-editor.md",
+      "capabilities": [],
+      "started_by": "system/methods/revision-fleet.md, wave 3",
+      "adapters": {"claude-code": ".claude/agents/rev-editor.md", "codex": ".codex/agents/rev-editor.toml"},
+      "reads": ["*/pages/**", "*/research/**", "*/reviews/**", "reports/**"],
+      "writes": ["*/pages/**", "reports/**", "*/reviews/**"],
+      "input": "the fleet brief and the reviewers' reports",
+      "output": "edited content and rebuilt pages, the editor.md decision log, research requests",
+      "note": "an adjunct of the revision fleet: started by the session that runs the fleet, not by a ticket. The only fleet member that edits the article.",
+      "fallback": []
+    },
+    "structure-evaluator": {
+      "category": "miscellaneous",
+      "group": "reviewing",
+      "kind": "agent",
+      "definition": "system/agents/evaluator.md",
+      "capabilities": ["diagnose"],
+      "adapters": {"claude-code": ".claude/agents/structure-evaluator.md", "codex": ".codex/agents/structure-evaluator.toml"},
+      "reads": ["**"],
+      "writes": ["catalog/evaluations/**", "workflow/events/**"],
+      "input": "diagnose ticket naming a handoff to verify",
+      "output": "pass/fail/unverified verdict, or a repair ticket",
+      "note": "an author may never approve its own output as independently reviewed",
+      "fallback": []
+    },
     "watchdog": {
+      "category": "miscellaneous",
+      "group": "watchdog",
+      "kind": "service",
       "definition": "system/methods/watchdog.md",
       "capabilities": [],
       "requests": ["diagnose"],
@@ -110,6 +326,9 @@
       "fallback": []
     },
     "developer": {
+      "category": "miscellaneous",
+      "group": "development",
+      "kind": "agent",
       "definition": "system/coordination.md",
       "capabilities": ["build"],
       "adapters": {"claude-code": "any Claude Code session", "codex": "any Codex session"},
@@ -118,17 +337,6 @@
       "input": "build ticket: a development assignment from William",
       "output": "code, tests, canonical definitions and a handoff; the completion names the test run",
       "note": "added 2026-11-26 so that development assignments are recorded in the same ledger as research",
-      "fallback": []
-    },
-    "structure-evaluator": {
-      "definition": "system/agents/evaluator.md",
-      "capabilities": ["diagnose"],
-      "adapters": {"claude-code": ".claude/agents/structure-evaluator.md", "codex": ".codex/agents/structure-evaluator.toml"},
-      "reads": ["**"],
-      "writes": ["catalog/evaluations/**", "workflow/events/**"],
-      "input": "diagnose ticket naming a handoff to verify",
-      "output": "pass/fail/unverified verdict, or a repair ticket",
-      "note": "an author may never approve its own output as independently reviewed",
       "fallback": []
     }
   }

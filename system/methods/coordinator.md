@@ -9,13 +9,15 @@ Shell jobs use the companion ledger `tools/run.py`.
 Roles never hand work to each other directly. A role submits a request to the Coordinator,
 gets a receipt, and the result comes back to the place the request named. The Coordinator is
 ordinary code: validate, persist, claim, retry, reconcile, deliver. No model call is made by it.
+In the roster it is listed as a service in the Conversationalist category: it routes tickets to
+agents and is never itself dispatched.
 
 ## Where things live
 
 | Path | What it is | In git? |
 |---|---|---|
-| `workflow/roster.json` | Roles, the capabilities each advertises, adapters, read/write scopes | yes |
-| `workflow/outbox/<kind>/<id>.json` | One immutable request. Kinds: `research`, `interpret`, `write`, `diagnose` | yes |
+| `workflow/roster.json` | Roles in four categories ([roles](../agents/roles.md)), each with its kind, the capabilities it advertises, adapters, read/write scopes. Only `capabilities` routes a ticket; category and kind are for reading | yes |
+| `workflow/outbox/<kind>/<id>.json` | One immutable request. Kinds: `research`, `interpret`, `write`, `diagnose`, `build` | yes |
 | `workflow/events/<id>/<seq>-<event>.json` | Ordered lifecycle records. The state of a ticket is derived from these, never stored | yes |
 | `sessions/<session>/inbox.jsonl` | Results returned to a conversation, each named by the question first asked | yes |
 | `topics/<topic>/index.md` | Where a worker starts. A request whose topic index does not exist is refused | yes |

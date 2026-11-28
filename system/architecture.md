@@ -34,7 +34,9 @@ Identity has four independent fields:
 
 - **Tool:** the host, such as Codex or Claude Code. Tool adapters describe how to
   find the shared instructions; they do not assume model capabilities.
-- **Role:** researcher, integrator, reviewer, or maintainer. It describes the job.
+- **Role:** a roster role, in one of the four categories of [roles](agents/roles.md)
+  (Research, Interpreter, Conversationalist, Miscellaneous), or an older responsibility name
+  that page maps to one (researcher, integrator, reviewer, maintainer). It describes the job.
 - **Agent ID:** a stable worker identity for one assignment, with owned paths and
   a handoff. Two instances of the same model still need different IDs.
 - **Model key:** an exact provider/model identifier mapped to a filesystem-safe

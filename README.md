@@ -10,14 +10,40 @@ What this repository is not: it holds no domain content (no field folders, resea
 pages, claim maps or ledger inventories of a vault) and no private session data
 (`sessions/` is ignored). Those stay in each vault; this repository is the machinery.
 
-## The shape
+## The roster
 
-| Role | What it is | Where |
+**Purpose.** The roster says who can do which kind of work, so that a request reaches a role able
+to do it and the user never has to manage the hand-offs. Every role sits in exactly one of four
+categories. The categories are for reading; work is still routed by capability, never by name.
+
+| Category | What it does | Who is in it |
 |---|---|---|
-| **Conversationalist** | The one user-facing role. Talks with William, decides what to raise, files every request, brings results back, freezes the writing brief. Its workspace tells a fresh session the current topic, decisions, pending work and next action. | `system/agents/conversationalist.md`, `tools/conversationalist.py` |
-| **Coordinator** | Durable routing and recovery, ordinary code: one ticket per request key, receipts, leases, exactly-once follow-on, delivery to the session inbox, stall guard. The only writer of `workflow/`. | `system/methods/coordinator.md`, `tools/coordinator.py` |
-| **Watchdog** | Independent of both: notices a dead or late Coordinator service, dead relays, interrupted jobs and overdue attempts; escalates through the Coordinator only. | `system/methods/watchdog.md`, `tools/watchdog.py` |
-| Researcher, Interpreter, Writer and reviewers | Workers the Coordinator routes to by capability. | `system/agents/`, `workflow/roster.json` |
+| **Research** | Establishes the evidence for one bounded question and says what is missing. Supervision and scoping (deciding what to ask, and of which worker) is done by whoever files the request; it is a function, not an agent. Research workers each take one scoped ticket. | `research-agent`, and two legal research workers: `law-boundary-research`, `legal-document-breakdown` |
+| **Interpreter** | Works out what follows from the evidence in its domain, and when the conclusion would change. The domain is selected per topic, through the topic's profile. Available profile: corporate law. Planned specialists, not yet written: quantitative research, formal mathematics. | `interpreter` |
+| **Conversationalist** | Talks with the user, decides what to raise, files every request and brings results back. Behind it the Coordinator persists, routes and recovers the work. | `conversationalist` (the one human-facing role); `coordinator` (a service: ordinary code, no model, never dispatched) |
+| **Miscellaneous** | Supports the other three: writing, reviewing, housekeeping, watching and development. | `report-writer`; reviewers `rev-technical`, `rev-reader`, `rev-plain-format`, `rev-editor` (adjuncts a review run starts) and `structure-evaluator`; `vault-cleanup`; `watchdog` (a service, independent of the Coordinator); `developer` |
+
+**One example.** A user asks who can stop a company from borrowing. Research finds the board
+provision and the investor-consent clause. The Interpreter, applying the corporate-law profile,
+keeps apart who may authorise the loan, whose consent the contract requires and what remedy
+follows if someone goes ahead without it. The Conversationalist talks this through with the user;
+when the user disputes one step it files a ticket and carries on, and the Coordinator returns the
+answer to the same conversation later. When the user says "write it", the Miscellaneous roles
+write the report and review it.
+
+The machine-readable list is `workflow/roster.json`; each role's category, group and kind are
+explained in `system/agents/roles.md`, and `tools/tests/test_roster.py` checks that every role is
+listed exactly once.
+
+## Supporting tools
+
+These are tools the roles use, not roles.
+
+| Tool | What it is | Where |
+|---|---|---|
+| Conversation state | The Conversationalist's durable turns, outline, tickets and workspace: a fresh session finds the current topic, decisions, pending work and next action. | `system/methods/conversationalist.md`, `tools/conversationalist.py` |
+| Ticket ledger | The Coordinator's records: one ticket per request key, receipts, leases, exactly-once follow-on, delivery to the session inbox, stall guard. It is the only writer of `workflow/`. | `system/methods/coordinator.md`, `tools/coordinator.py` |
+| Watchdog | Notices a dead or late Coordinator service, dead relays, interrupted jobs and overdue attempts; escalates through the Coordinator only. | `system/methods/watchdog.md`, `tools/watchdog.py` |
 | Ledger and Housekeeper (pilot) | Stable ids and required-input chains for durable material; eligible / held / unresolved; verified retire and restore. Fixture-tested only. | `system/methods/ledger.md`, `tools/ledger.py` |
 | Publication | A frozen brief becomes a package of sources and a deterministic HTML and PDF edition outside git. | `system/methods/publication.md`, `tools/publish.py` |
 | Model check and usage accounting | Which model was asked for, which the host selected, which the provider reported; token counts per agent, child against parent, by role, stage and outcome. Local and untracked. | `system/methods/usage.md`, `tools/modelcheck.py`, `tools/usage.py` |
@@ -28,7 +54,7 @@ implements are in `docs/design/`.
 ## Running it
 
 ```
-python -m unittest discover -s tools/tests -p "test_*.py" -v     # 101 tests
+python -m unittest discover -s tools/tests -p "test_*.py" -v     # 122 tests
 python tools/coordinator.py status                                # the ticket ledger
 python tools/conversationalist.py workspace                       # where things stand, for a session that starts cold
 python tools/conversationalist.py open --session <S> --topic <topic>
