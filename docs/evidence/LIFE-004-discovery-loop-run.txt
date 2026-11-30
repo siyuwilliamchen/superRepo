@@ -1,0 +1,1036 @@
+Discovery loop demonstration (LIFE-004). Scratch root: <scratch>; nothing in this repository is written.
+Stand-ins: research results are fixtures; William's turns are typed by the script. All content is hypothetical.
+
+====================================================================================================
+PART 1. GENERAL MODE: an unfamiliar field, no profile (hypothetical: street trees and heat)
+====================================================================================================
+
+$ python tools/conversationalist.py open --session S-demo-general --topic street-trees --question 'Where should the city plant street trees to lower summer heat?'
+  {
+   "session": "S-demo-general",
+   "topic": "street-trees",
+   "interpreter_map": {
+    "status": "none yet: no claims/ directory for this topic",
+    "topic_owner": "superrepo"
+   },
+   "framework_proposals": []
+  }
+
+$ python tools/conversationalist.py turn --session S-demo-general --speaker william --text 'The survey says streets with more trees are cooler. Does that tell us where to plant?'
+  {
+   "turn": "u-1",
+   "kind": "turn",
+   "corrects": null
+  }
+
+--- 1-2. Unknown detection: the observation, what it is supposed to predict, what is not known
+
+$ python tools/discovery.py open --topic street-trees --observation 'In the 2025 street survey, streets with more than 20 trees per 100 m were on average 2.1 C cooler at 3 pm in July than streets with fewer than 5.' --ref Urban/research/SURVEY-2025/findings.md --locator 'table 3' --tag V --predicts 'Planting trees on the hottest streets will cool them' --predicts-kind decision --unknown 'Whether the tree-lined streets were already cooler before the trees were planted'
+  {
+   "trace": "D-01",
+   "topic": "street-trees",
+   "mode": "general",
+   "profile": null,
+   "stage": "opened; infer the rule",
+   "unknown": [
+    {
+     "id": "S:hidden_assumption",
+     "what": "the hidden assumption that carries the observation to the prediction",
+     "status": "open"
+    },
+    {
+     "id": "S:rival",
+     "what": "the strongest plausible rival reading",
+     "status": "open"
+    },
+    {
+     "id": "S:divergence",
+     "what": "a case where the rule and the rival predict different things",
+     "status": "open"
+    },
+    {
+     "id": "S:evidence_request",
+     "what": "a bounded request for the evidence that would tell them apart",
+     "status": "open"
+    },
+    {
+     "id": "S:survives_or_changes",
+     "what": "what survives and what changes",
+     "status": "open"
+    },
+    {
+     "id": "X-1",
+     "what": "Whether the tree-lined streets were already cooler before the trees were planted",
+     "status": "open"
+    }
+   ],
+   "coverage": {
+    "verdict": "unexplained",
+    "rules": [],
+    "framework_revision": 0,
+    "note": null
+   }
+  }
+
+--- 3. Structural inference: the reusable rule and the assumption it hides
+
+$ python tools/discovery.py infer --topic street-trees D-01 --rule 'Adding street trees lowers a street'"'"'s summer afternoon temperature.' --hidden-assumption 'The trees cause the difference; tree-lined streets do not differ from bare ones in some other way that also cools them (width, paving, building height, traffic).'
+  {
+   "stage": "rule proposed; state the rival",
+   "unknown": [
+    {
+     "id": "S:rival",
+     "what": "the strongest plausible rival reading",
+     "status": "open"
+    },
+    {
+     "id": "S:divergence",
+     "what": "a case where the rule and the rival predict different things",
+     "status": "open"
+    },
+    {
+     "id": "S:evidence_request",
+     "what": "a bounded request for the evidence that would tell them apart",
+     "status": "open"
+    },
+    {
+     "id": "S:survives_or_changes",
+     "what": "what survives and what changes",
+     "status": "open"
+    },
+    {
+     "id": "X-1",
+     "what": "Whether the tree-lined streets were already cooler before the trees were planted",
+     "status": "open"
+    }
+   ]
+  }
+
+--- 4-5. The strongest rival, and a case where the two predict differently
+
+$ python tools/discovery.py rival --topic street-trees D-01 --rival 'Streets that already run cooler are the ones that got and kept trees.' --assumption 'Narrow, lightly paved, low-traffic streets are both cooler and easier places for trees to survive.' --case 'A street planted under a programme, with paving and traffic unchanged' --rule-predicts 'Cooler streets have more trees' --rival-predicts 'cooler streets have more trees.'
+  REFUSED (exit 1): discovery: the rule and the rival predict the same thing in this case, so the case cannot tell them apart. Find a case where they diverge, or admit they are one reading
+
+$ python tools/discovery.py rival --topic street-trees D-01 --rival 'Streets that already run cooler are the ones that got and kept trees; planting on a hot street changes little.' --assumption 'Narrow, lightly paved, low-traffic streets are both cooler and easier places for trees to survive.' --case 'A hot street planted under a programme, measured before and after, with paving and traffic unchanged' --rule-predicts 'the street'"'"'s July afternoon temperature falls after planting' --rival-predicts 'the temperature stays within normal year-to-year variation'
+  {
+   "stage": "rival stated; write the evidence request"
+  }
+
+--- A resolution before any evidence is refused
+
+$ python tools/discovery.py resolve --topic street-trees D-01 --outcome rule-survives --reason 'the survey is large'
+  REFUSED (exit 1): discovery: no evidence in this trace tells the rule and the rival apart, so the only honest resolution is `unresolved`: both readings stay open
+
+--- 6. The bounded evidence request, filed by the Conversationalist, answered by Research
+
+$ python tools/discovery.py request --topic street-trees D-01 --question 'Is there a before-and-after temperature record for streets planted under a municipal programme, with paving and traffic unchanged?' --done-when 'Return the before and after July afternoon temperatures with locators, or say that no such record was found.' --bound 'The city'"'"'s own programme reports 2015-2025 and at most three published studies; stop there.' --counts-for-rule 'A fall after planting larger than the year-to-year variation on unplanted control streets' --counts-for-rival 'No fall beyond that variation' --covers X-1
+  {
+   "stage": "request written; file it through the Conversationalist",
+   "file_with": [
+    "python",
+    "tools/conversationalist.py",
+    "ask",
+    "--session",
+    "<session>",
+    "--turn",
+    "<turn>",
+    "--kind",
+    "research",
+    "--slug",
+    "d-01-r-1",
+    "--question",
+    "Is there a before-and-after temperature record for streets planted under a municipal programme, with paving and traffic unchanged?",
+    "--done-when",
+    "Return the before and after July afternoon temperatures with locators, or say that no such record was found. Bound: The city's own programme reports 2015-2025 and at most three published studies; stop there."
+   ]
+  }
+
+--- Reading evidence before the request has a receipt is refused
+
+$ python tools/discovery.py evidence --topic street-trees D-01 --request R-1 --reading rule --note expected
+  REFUSED (exit 1): discovery: R-1 has no receipt; file it through the Conversationalist, then record it with `filed`
+
+$ python tools/conversationalist.py ask --session S-demo-general --turn u-1 --kind research --slug d-01-r-1 --question 'Is there a before-and-after temperature record for streets planted under a municipal programme, with paving and traffic unchanged?' --done-when 'Return the before and after July afternoon temperatures with locators, or say that no such record was found. Bound: The city'"'"'s own programme reports 2015-2025 and at most three published studies; stop there.'
+  {
+   "receipt": "T-0001",
+   "say": "Recorded as T-0001: the d-01-r-1 check. I will bring it back when it lands. It is in the local ledger, not yet shared."
+  }
+
+$ python tools/discovery.py filed --topic street-trees D-01 --request R-1 --ticket T-0001
+  {
+   "stage": "waiting for research"
+  }
+
+--- Reading the result before Research has returned is refused
+
+$ python tools/discovery.py evidence --topic street-trees D-01 --request R-1 --reading rule --note expected
+  REFUSED (exit 1): discovery: T-0001 is queued; the result is not in the ledger yet. Evidence is what Research returned, not what is expected
+
+  [stand-in research worker: the result below is a fixture; nothing was fetched]
+$ python tools/coordinator.py claim --worker research-agent --kind research
+  {
+   "claimed": "T-0001",
+   "attempt_id": "T-0001#a1-3bbbb8"
+  }
+
+$ python tools/coordinator.py complete T-0001 --attempt-id 'T-0001#a1-3bbbb8' --summary 'HYPOTHETICAL FIXTURE. Not found within the bound: the programme reports give planting counts and survival rates but no temperature readings; the three studies compare different streets at one date, as the survey does.' --sources Urban/research/PROGRAMME-REPORTS/findings.md --uncertainty 'No before-and-after record exists in the scope searched.'
+  {
+   "ticket": "T-0001",
+   "state": "completed"
+  }
+
+$ python tools/discovery.py evidence --topic street-trees D-01 --request R-1 --reading neither --note 'The search returned comparisons between streets, which both readings predict equally.'
+  {
+   "stage": "evidence in; resolve next",
+   "evidence": {
+    "id": "E-1",
+    "request": "R-1",
+    "ticket": "T-0001",
+    "outcome": "ok",
+    "summary": "HYPOTHETICAL FIXTURE. Not found within the bound: the programme reports give planting counts and survival rates but no temperature readings; the three studies compare different streets at one date, as the survey does.",
+    "source_refs": [
+     "Urban/research/PROGRAMME-REPORTS/findings.md"
+    ],
+    "uncertainty": "No before-and-after record exists in the scope searched.",
+    "output_revision": "git:unknown",
+    "tag": "V",
+    "reading": "neither",
+    "discriminating": false,
+    "note": "The search returned comparisons between streets, which both readings predict equally.",
+    "read": "2026-11-30T19:47:28+00:00"
+   }
+  }
+
+--- 7. Insufficient evidence: the rule cannot be declared the survivor; both readings stay open
+
+$ python tools/discovery.py resolve --topic street-trees D-01 --outcome rule-survives --reason 'nothing contradicted it'
+  REFUSED (exit 1): discovery: no evidence in this trace tells the rule and the rival apart, so the only honest resolution is `unresolved`: both readings stay open
+
+$ python tools/discovery.py resolve --topic street-trees D-01 --outcome unresolved --reason 'Nothing returned distinguishes cause from selection; both readings fit every comparison found.' --survives 'The observation itself: tree-lined streets are cooler in the survey.' --change 'case:The planting decision cannot yet rest on the survey alone.'
+  {
+   "stage": "resolved: unresolved",
+   "resolution": {
+    "outcome": "unresolved",
+    "reason": "Nothing returned distinguishes cause from selection; both readings fit every comparison found.",
+    "survives": [
+     "The observation itself: tree-lined streets are cooler in the survey."
+    ],
+    "changes": [
+     {
+      "level": "case",
+      "what": "The planting decision cannot yet rest on the survey alone."
+     }
+    ],
+    "rule_scope": null,
+    "rival_scope": null,
+    "rivals_kept_open": true,
+    "still_unknown": [
+     "X-1"
+    ],
+    "at": "2026-11-30T19:47:28+00:00"
+   },
+   "next": "both readings stay open in the claim map (emit-map); write a sharper bounded request"
+  }
+
+  CHECK ok   unresolved keeps both readings open
+$ python tools/discovery.py propose --topic street-trees D-01 --op add-rule --statement 'Trees cool streets.' --scope 'all streets' --changes-if never
+  REFUSED (exit 1): discovery: the trace is unresolved: both readings stay open and the framework stays as it is
+
+$ python tools/discovery.py emit-map --topic street-trees D-01 --question 'Where should the city plant street trees to lower summer heat?'
+  {
+   "map": "topics/street-trees/claims/map-r1.json",
+   "revision": 1,
+   "claims": [
+    "C-01",
+    "C-02"
+   ],
+   "rival": "RV-01",
+   "rival_status": "open",
+   "gaps": [
+    "U-01"
+   ],
+   "requests": 1
+  }
+
+  CHECK ok   the claim map carries the rival as open
+$ python tools/claimmap.py validate '<scratch>/topics/street-trees/claims/map-r1.json'
+  claimmap: <scratch>/topics/street-trees/claims/map-r1.json: ok (street-trees r1, 2 claims, 1 edges, 1 rivals, 1 gaps)
+
+$ python tools/conversationalist.py open --session S-demo-general
+  {
+   "interpreter_map": {
+    "status": "present",
+    "path": "<scratch>/topics/street-trees/claims/map-r1.json",
+    "owner": "superrepo",
+    "revision": 1,
+    "claims": 2,
+    "open_rivals": [
+     "RV-01"
+    ],
+    "important_unraised": [
+     {
+      "id": "C-01",
+      "title": "Proposed rule",
+      "level": "I",
+      "missed_if_skipped": "The decision \"Planting trees on the hottest streets will cool them\" would rest on an assumption nobody stated: The trees cause the difference; tree-lined streets do not differ from bare ones in some other way that also cools them (width, paving, building height, traffic)."
+     },
+     {
+      "id": "C-02",
+      "title": "Rival reading",
+      "level": "I",
+      "missed_if_skipped": "The proposed rule would look like the only reading of the observation."
+     }
+    ]
+   }
+  }
+
+  CHECK ok   the Conversationalist sees the open rival
+--- Second round: a sharper request returns one discriminating record; the case resolves
+
+$ python tools/discovery.py request --topic street-trees D-01 --question 'For the 2019 Elm Road planting, what were the July afternoon temperatures in the three years before and the three years after, against two unplanted control streets?' --done-when 'Return the six yearly readings for Elm Road and both control streets with locators, or say which are missing.' --bound 'The city sensor archive for those three streets, 2016-2022 only.' --counts-for-rule 'A fall on Elm Road after 2019 that the control streets do not show' --counts-for-rival 'Elm Road moves with the control streets' --covers X-1
+  {
+   "stage": "resolved: unresolved"
+  }
+
+$ python tools/conversationalist.py turn --session S-demo-general --speaker william --text 'Then check the one street where we do have sensors.'
+  {
+   "turn": "u-2",
+   "kind": "turn",
+   "corrects": null
+  }
+
+$ python tools/conversationalist.py ask --session S-demo-general --turn u-2 --kind research --slug d-01-r-2 --question 'For the 2019 Elm Road planting, what were the July afternoon temperatures in the three years before and the three years after, against two unplanted control streets?' --done-when 'Return the six yearly readings for Elm Road and both control streets with locators, or say which are missing. Bound: The city sensor archive for those three streets, 2016-2022 only.'
+  {
+   "receipt": "T-0002"
+  }
+
+$ python tools/discovery.py filed --topic street-trees D-01 --request R-2 --ticket T-0002
+  {
+   "stage": "resolved: unresolved"
+  }
+
+  [stand-in research worker: the result below is a fixture; nothing was fetched]
+$ python tools/coordinator.py claim --worker research-agent --kind research
+  {
+   "claimed": "T-0002",
+   "attempt_id": "T-0002#a1-5e6af5"
+  }
+
+$ python tools/coordinator.py complete T-0002 --attempt-id 'T-0002#a1-5e6af5' --summary 'HYPOTHETICAL FIXTURE. Elm Road fell from a 33.4 C mean (2016-2018) to 31.9 C (2020-2022); the two control streets moved by +0.1 C and -0.2 C. Paving and traffic counts on Elm Road were unchanged.' --sources 'Urban/research/SENSOR-ARCHIVE/findings.md table 2' --uncertainty 'One street, one climate, three years each side.'
+  {
+   "ticket": "T-0002",
+   "state": "completed"
+  }
+
+$ python tools/discovery.py evidence --topic street-trees D-01 --request R-2 --reading rule --note 'A fall of 1.5 C that neither control shows is what the rule predicts and the rival does not.' --answers 'X-1=Elm Road was among the hotter streets before planting (33.4 C against a 32.6 C district mean).'
+  {
+   "stage": "resolved: unresolved"
+  }
+
+$ python tools/discovery.py resolve --topic street-trees D-01 --outcome rule-survives --reason 'On the one street with a before-and-after record, the temperature fell and the controls did not.' --survives 'The rule, on Elm Road.' --survives 'The rival as a warning about every between-street comparison.' --change 'rule:Treat tree planting as a cause of cooling when choosing streets.'
+  {
+   "stage": "resolved: rule-survives",
+   "next": "a change at the rule or distinction level is a framework change: `propose`, then William decides"
+  }
+
+$ python tools/discovery.py propose --topic street-trees D-01 --op add-rule --statement 'Adding street trees lowers a street'"'"'s summer afternoon temperature.' --scope 'Streets in this city where paving and traffic stay as they are' --changes-if 'A second planted street with controls shows no fall' --objection 'One street in one climate; the between-street survey still cannot separate cause from selection.'
+  {
+   "stage": "awaiting William's decision",
+   "proposal": {
+    "id": "P-1",
+    "op": "add-rule",
+    "level": "rule",
+    "change": {
+     "statement": "Adding street trees lowers a street's summer afternoon temperature.",
+     "scope": "Streets in this city where paving and traffic stay as they are",
+     "changes_if": "A second planted street with controls shows no fall",
+     "hidden_assumption": null,
+     "target": null
+    },
+    "base_framework_revision": 0,
+    "status": "awaiting-approval",
+    "proposed": "2026-11-30T19:47:29+00:00",
+    "evidence": [
+     "E-2"
+    ],
+    "surviving_objection": "One street in one climate; the between-street survey still cannot separate cause from selection.",
+    "digest": "dc01b5921ede4a58",
+    "ref": "street-trees/D-01/P-1",
+    "ask_william": "From \"In the 2025 street survey, streets with more than 20 trees per 100 m were on average 2.1 C cooler at 3 pm in July than streets with fewer than 5.\" the evidence came out as rule-survives. I propose to adopt this as a rule for this topic: \"Adding street trees lowers a street's summer afternoon temperature.\" It would apply to: Streets in this city where paving and traffic stay as they are It would change if: A second planted street with controls shows no fall Still against it: One street in one climate; the between-street survey still cannot separate cause from selection. Do you approve or reject?"
+   }
+  }
+
+--- Human approval: the Conversationalist puts the proposal to William; he rejects it
+
+$ python tools/conversationalist.py open --session S-demo-general
+  {
+   "framework_proposals": [
+    {
+     "proposal": "street-trees/D-01/P-1",
+     "op": "add-rule",
+     "level": "rule",
+     "digest": "dc01b5921ede4a58",
+     "ask_william": "From \"In the 2025 street survey, streets with more than 20 trees per 100 m were on average 2.1 C cooler at 3 pm in July than streets with fewer than 5.\" the evidence came out as rule-survives. I propose to adopt this as a rule for this topic: \"Adding street trees lowers a street's summer afternoon temperature.\" It would apply to: Streets in this city where paving and traffic stay as they are It would change if: A second planted street with controls shows no fall Still against it: One street in one climate; the between-street survey still cannot separate cause from selection. Do you approve or reject?"
+    }
+   ]
+  }
+
+  CHECK ok   the proposal waits in the Conversationalist's context
+$ python tools/conversationalist.py turn --session S-demo-general --speaker partner --text 'From "In the 2025 street survey, streets with more than 20 trees per 100 m were on average 2.1 C cooler at 3 pm in July than streets with fewer than 5." the evidence came out as rule-survives. I propose to adopt this as a rule for this topic: "Adding street trees lowers a street'"'"'s summer afternoon temperature." It would apply to: Streets in this city where paving and traffic stay as they are It would change if: A second planted street with controls shows no fall Still against it: One street in one climate; the between-street survey still cannot separate cause from selection. Do you approve or reject?'
+  {
+   "turn": "u-3",
+   "kind": "turn",
+   "corrects": null
+  }
+
+--- The partner's own turn cannot stand in for William's decision
+
+$ python tools/conversationalist.py decide --session S-demo-general --turn u-3 --proposal street-trees/D-01/P-1 --verdict approve
+  REFUSED (exit 1): conversationalist: u-3 was spoken by the partner; only William's own turn approves or rejects a framework change
+
+--- Nothing can be adopted while no decision is recorded
+
+$ python tools/discovery.py apply-decision --topic street-trees D-01 --session S-demo-general --decision DC-1
+  REFUSED (exit 1): discovery: session S-demo-general has recorded no decision; William decides through the Conversationalist
+
+$ python tools/conversationalist.py turn --session S-demo-general --speaker william --text 'No. One street is a result about Elm Road, not a rule for the city. Keep it as a case and find a second street.'
+  {
+   "turn": "u-4",
+   "kind": "turn",
+   "corrects": null
+  }
+
+$ python tools/conversationalist.py decide --session S-demo-general --turn u-4 --proposal street-trees/D-01/P-1 --verdict reject --reason 'One street is not enough to adopt a city-wide rule.'
+  {
+   "decision": "DC-1",
+   "verdict": "reject",
+   "proposal": "street-trees/D-01/P-1",
+   "turn": "u-4",
+   "digest": "dc01b5921ede4a58",
+   "apply_with": [
+    "python",
+    "tools/discovery.py",
+    "apply-decision",
+    "--topic",
+    "street-trees",
+    "D-01",
+    "--session",
+    "S-demo-general",
+    "--decision",
+    "DC-1"
+   ],
+   "note": "recorded; the framework changes only when the Interpreter applies this decision"
+  }
+
+$ python tools/discovery.py apply-decision --topic street-trees D-01 --session S-demo-general --decision DC-1
+  {
+   "trace": "D-01",
+   "topic": "street-trees",
+   "mode": "general",
+   "profile": null,
+   "stage": "rejected by William; framework unchanged",
+   "unknown": [],
+   "applied": "rejected",
+   "framework_revision": 0,
+   "framework_changed": false,
+   "decision": {
+    "session": "S-demo-general",
+    "decision": "DC-1",
+    "turn": "u-4",
+    "verdict": "reject",
+    "reason": "One street is not enough to adopt a city-wide rule.",
+    "words": "No. One street is a result about Elm Road, not a rule for the city. Keep it as a case and find a second street.",
+    "decided": "2026-11-30T19:47:30+00:00"
+   },
+   "note": "the proposal and its evidence stay in the trace; nothing was adopted"
+  }
+
+  CHECK ok   rejection leaves the framework unchanged at revision 0
+  CHECK ok   no framework file was written
+$ python tools/discovery.py emit-map --topic street-trees D-01
+  {
+   "map": "topics/street-trees/claims/map-r2.json",
+   "rival_status": "settled",
+   "difference": "street-trees: r1 → r2. Claims changed: C-01, C-02; unchanged: 0.\n~ C-01: status open → supported; evidence +1/−0\n~ C-02: status open → refuted; evidence +1/−0\n= rival RV-01 settled for: rule\n- gap U-01 closed: Whether the tree-lined streets were already cooler before the trees were planted"
+  }
+
+$ python tools/discovery.py show --topic street-trees D-01
+  Discovery D-01  topic street-trees  mode general (no profile)
+  Stage: rejected by William; framework unchanged
+  
+  1 observation        [V] In the 2025 street survey, streets with more than 20 trees per 100 m were on average 2.1 C cooler at 3 pm in July than streets with fewer than 5.  (Urban/research/SURVEY-2025/findings.md — table 3)
+  2 supposed to predict (decision) Planting trees on the hottest streets will cool them
+    already covered?   unexplained
+    proposed rule      Adding street trees lowers a street's summer afternoon temperature.
+  3 hidden assumption  The trees cause the difference; tree-lined streets do not differ from bare ones in some other way that also cools them (width, paving, building height, traffic).
+  4 strongest rival    Streets that already run cooler are the ones that got and kept trees; planting on a hot street changes little.  (assumes: Narrow, lightly paved, low-traffic streets are both cooler and easier places for trees to survive.)
+  5 where they diverge A hot street planted under a programme, measured before and after, with paving and traffic unchanged
+       rule predicts:  the street's July afternoon temperature falls after planting
+       rival predicts: the temperature stays within normal year-to-year variation
+  6 evidence request   R-1 [T-0001] Is there a before-and-after temperature record for streets planted under a municipal programme, with paving and traffic unchanged?
+       done when: Return the before and after July afternoon temperatures with locators, or say that no such record was found.   bound: The city's own programme reports 2015-2025 and at most three published studies; stop there.
+  6 evidence request   R-2 [T-0002] For the 2019 Elm Road planting, what were the July afternoon temperatures in the three years before and the three years after, against two unplanted control streets?
+       done when: Return the six yearly readings for Elm Road and both control streets with locators, or say which are missing.   bound: The city sensor archive for those three streets, 2016-2022 only.
+    evidence E-1 from T-0001 (ok), read for: neither  [does not tell them apart]
+       HYPOTHETICAL FIXTURE. Not found within the bound: the programme reports give planting counts and survival rates but no temperature readings; the three studies compare different streets at one date, as the survey does.
+    evidence E-2 from T-0002 (ok), read for: rule
+       HYPOTHETICAL FIXTURE. Elm Road fell from a 33.4 C mean (2016-2018) to 31.9 C (2020-2022); the two control streets moved by +0.1 C and -0.2 C. Paving and traffic counts on Elm Road were unchanged.
+  7 survives / changes rule-survives: On the one street with a before-and-after record, the temperature fell and the controls did not.
+       survives: The rule, on Elm Road.
+       survives: The rival as a warning about every between-street comparison.
+       changes (rule): Treat tree planting as a cause of cooling when choosing streets.
+    proposal P-1 add-rule [rejected] by S-demo-general/DC-1 at turn u-4: "No. One street is a result about Elm Road, not a rule for the city. Keep it as a case and find a second street."
+
+$ python tools/discovery.py validate --topic street-trees D-01
+  discovery: D-01: ok
+
+
+====================================================================================================
+PART 2. AI COMPETITION PROFILE: the worked deployment case (hypothetical models A and B)
+====================================================================================================
+
+$ python tools/conversationalist.py open --session S-demo-profile --topic model-choice --question 'Which model should the finance team run its invoice workload on over the next year?'
+  {
+   "session": "S-demo-profile",
+   "topic": "model-choice"
+  }
+
+$ python tools/conversationalist.py turn --session S-demo-profile --speaker william --text 'A hit the benchmark months before B. So A wins and we stay on A?'
+  {
+   "turn": "u-1",
+   "kind": "turn",
+   "corrects": null
+  }
+
+--- The profile refuses an observation that does not say which layer it sits on
+
+$ python tools/discovery.py open --topic model-choice --profile ai-competition --observation 'Model A reached the 90 percent mark on the invoice-extraction benchmark 75 days before model B. (Hypothetical.)' --ref system/methods/examples/deployment-case.json --locator 'models.A.benchmark_day, models.B.benchmark_day' --tag G --predicts 'The finance team should run its invoice workload on A for the next year' --predicts-kind decision
+  REFUSED (exit 1): discovery: profile ai-competition needs --layer, one of: frontier-training, capability, deployment-economics, adoption. Saying which layer an observation sits on is the first distinction it asks for
+
+$ python tools/discovery.py open --topic model-choice --profile ai-competition --observation 'Model A reached the 90 percent mark on the invoice-extraction benchmark 75 days before model B. (Hypothetical.)' --ref system/methods/examples/deployment-case.json --locator 'models.A.benchmark_day, models.B.benchmark_day' --tag G --predicts 'The finance team should run its invoice workload on A for the next year' --predicts-kind decision --layer capability --predicts-layer adoption
+  {
+   "trace": "D-01",
+   "topic": "model-choice",
+   "mode": "profile",
+   "profile": "ai-competition",
+   "stage": "opened; infer the rule",
+   "unknown": [
+    {
+     "id": "S:hidden_assumption",
+     "what": "the hidden assumption that carries the observation to the prediction",
+     "status": "open"
+    },
+    {
+     "id": "S:rival",
+     "what": "the strongest plausible rival reading",
+     "status": "open"
+    },
+    {
+     "id": "S:divergence",
+     "what": "a case where the rule and the rival predict different things",
+     "status": "open"
+    },
+    {
+     "id": "S:evidence_request",
+     "what": "a bounded request for the evidence that would tell them apart",
+     "status": "open"
+    },
+    {
+     "id": "S:survives_or_changes",
+     "what": "what survives and what changes",
+     "status": "open"
+    },
+    {
+     "id": "F:what_competition",
+     "what": "What competition is this: what exactly is being won or lost (a benchmark date, a contract, a workload, revenue, a standard)?",
+     "status": "open"
+    },
+    {
+     "id": "F:for_whom",
+     "what": "For whom: whose decision or outcome is the observation supposed to predict (a buyer choosing a model for one job, a lab, an investor, a regulator)?",
+     "status": "open"
+    },
+    {
+     "id": "F:time_horizon",
+     "what": "Over what time horizon is the prediction meant to hold (the date of the announcement, one budget cycle, several years)?",
+     "status": "open"
+    },
+    {
+     "id": "B:quality_threshold",
+     "what": "Do both options clear the buyer's quality requirement for this job? Above the requirement, a higher score may buy nothing.",
+     "status": "open"
+    },
+    {
+     "id": "B:latency_threshold",
+     "what": "Do both options finish inside the buyer's latency budget, counting the retries needed to reach the quality requirement?",
+     "status": "open"
+    },
+    {
+     "id": "B:retries",
+     "what": "What does one successful job cost on each option: price per attempt, the chance an attempt succeeds, the number of retries, and the cost of a job that still fails?",
+     "status": "open"
+    },
+    {
+     "id": "B:access",
+     "what": "Can this buyer get each option from the date in question: availability, capacity for the buyer's volume, region and contract terms?",
+     "status": "open"
+    },
+    {
+     "id": "B:switching",
+     "what": "What does it cost this buyer to switch, when is the buyer free to switch, and is the horizon long enough for the saving to repay the switching cost?",
+     "status": "open"
+    }
+   ],
+   "coverage": {
+    "verdict": "unexplained",
+    "rules": [],
+    "framework_revision": 0,
+    "note": null
+   },
+   "level_jump": "The observation sits on 'capability' and the prediction on 'adoption'. Each condition between them is unknown until it is assumed in so many words, answered by evidence, or put in the evidence request."
+  }
+
+  CHECK ok   the jump from capability to adoption raises five unknown conditions
+--- The profile's framing questions come before any rule
+
+$ python tools/discovery.py infer --topic model-choice D-01 --rule 'The model that reaches a capability benchmark first is the one a buyer should deploy.' --hidden-assumption 'A benchmark lead carries through to the cost of a finished job for this buyer, and the buyer has no cheaper option it is free to move to.'
+  REFUSED (exit 1): discovery: the profile's framing questions come before any rule: what_competition (What competition is this: what exactly is being won or lost (a benchmark date, a contract, a workload, revenue, a standard)?); for_whom (For whom: whose decision or outcome is the observation supposed to predict (a buyer choosing a model for one job, a lab, an investor, a regulator)?); time_horizon (Over what time horizon is the prediction meant to hold (the date of the announcement, one budget cycle, several years)?)
+
+$ python tools/discovery.py frame --topic model-choice D-01 --answer 'what_competition=Which model does one finance team'"'"'s invoice workload run on; not who reached a benchmark first.' --answer 'for_whom=A buyer already running A under contract, 2,000 invoices a day.' --answer 'time_horizon=The next 365 days, with checks at 90 and 180.'
+  {
+   "stage": "opened; infer the rule",
+   "unknown": [
+    {
+     "id": "S:hidden_assumption",
+     "what": "the hidden assumption that carries the observation to the prediction",
+     "status": "open"
+    },
+    {
+     "id": "S:rival",
+     "what": "the strongest plausible rival reading",
+     "status": "open"
+    },
+    {
+     "id": "S:divergence",
+     "what": "a case where the rule and the rival predict different things",
+     "status": "open"
+    },
+    {
+     "id": "S:evidence_request",
+     "what": "a bounded request for the evidence that would tell them apart",
+     "status": "open"
+    },
+    {
+     "id": "S:survives_or_changes",
+     "what": "what survives and what changes",
+     "status": "open"
+    },
+    {
+     "id": "B:quality_threshold",
+     "what": "Do both options clear the buyer's quality requirement for this job? Above the requirement, a higher score may buy nothing.",
+     "status": "open"
+    },
+    {
+     "id": "B:latency_threshold",
+     "what": "Do both options finish inside the buyer's latency budget, counting the retries needed to reach the quality requirement?",
+     "status": "open"
+    },
+    {
+     "id": "B:retries",
+     "what": "What does one successful job cost on each option: price per attempt, the chance an attempt succeeds, the number of retries, and the cost of a job that still fails?",
+     "status": "open"
+    },
+    {
+     "id": "B:access",
+     "what": "Can this buyer get each option from the date in question: availability, capacity for the buyer's volume, region and contract terms?",
+     "status": "open"
+    },
+    {
+     "id": "B:switching",
+     "what": "What does it cost this buyer to switch, when is the buyer free to switch, and is the horizon long enough for the saving to repay the switching cost?",
+     "status": "open"
+    }
+   ]
+  }
+
+$ python tools/discovery.py infer --topic model-choice D-01 --rule 'The model that reaches a capability benchmark first is the one a buyer should deploy.' --hidden-assumption 'A benchmark lead carries through to the cost of a finished job for this buyer, and the buyer has no cheaper option it is free to move to.'
+  {
+   "stage": "rule proposed; state the rival"
+  }
+
+$ python tools/discovery.py rival --topic model-choice D-01 --rival 'Once both models clear the buyer'"'"'s quality and latency requirements, the one with the lower cost per successful job wins the workload, as soon as access and switching allow.' --assumption 'Above the requirement extra capability buys nothing for this job; retries can lift a weaker model over the requirement inside the latency budget.' --case 'B has cleared the requirements and is available, the buyer'"'"'s contract lock on A has ended, and the horizon is long enough to repay the cost of switching' --rule-predicts 'the buyer stays on A' --rival-predicts 'the buyer moves to B'
+  {
+   "stage": "rival stated; write the evidence request"
+  }
+
+--- An evidence request that skips retries, access and switching is refused
+
+$ python tools/discovery.py request --topic model-choice D-01 --question 'For the invoice job, what are each model'"'"'s price per attempt, chance an attempt succeeds, latency, retry limit, capacity and availability date, and what does switching cost this buyer and when is it free to switch?' --done-when 'Return every figure with a locator, or name the ones that could not be found.' --bound 'The two providers'"'"' published price and limits pages, the buyer'"'"'s contract, and the buyer'"'"'s own pilot logs; no forecasts.' --counts-for-rule 'B fails the quality or latency requirement even with retries, or is not cheaper per successful job' --counts-for-rival 'B clears both requirements and costs less per successful job, and the saving repays switching inside the horizon' --covers quality_threshold,latency_threshold
+  REFUSED (exit 1): discovery: these conditions are neither assumed, answered nor in the request: retries, access, switching. Name them with --covers, or go back and assume them in so many words
+
+$ python tools/discovery.py request --topic model-choice D-01 --question 'For the invoice job, what are each model'"'"'s price per attempt, chance an attempt succeeds, latency, retry limit, capacity and availability date, and what does switching cost this buyer and when is it free to switch?' --done-when 'Return every figure with a locator, or name the ones that could not be found.' --bound 'The two providers'"'"' published price and limits pages, the buyer'"'"'s contract, and the buyer'"'"'s own pilot logs; no forecasts.' --counts-for-rule 'B fails the quality or latency requirement even with retries, or is not cheaper per successful job' --counts-for-rival 'B clears both requirements and costs less per successful job, and the saving repays switching inside the horizon' --covers quality_threshold,latency_threshold,retries,access,switching
+  {
+   "stage": "request written; file it through the Conversationalist",
+   "unknown": [
+    {
+     "id": "S:survives_or_changes",
+     "what": "what survives and what changes",
+     "status": "open"
+    },
+    {
+     "id": "B:quality_threshold",
+     "what": "Do both options clear the buyer's quality requirement for this job? Above the requirement, a higher score may buy nothing.",
+     "status": "requested"
+    },
+    {
+     "id": "B:latency_threshold",
+     "what": "Do both options finish inside the buyer's latency budget, counting the retries needed to reach the quality requirement?",
+     "status": "requested"
+    },
+    {
+     "id": "B:retries",
+     "what": "What does one successful job cost on each option: price per attempt, the chance an attempt succeeds, the number of retries, and the cost of a job that still fails?",
+     "status": "requested"
+    },
+    {
+     "id": "B:access",
+     "what": "Can this buyer get each option from the date in question: availability, capacity for the buyer's volume, region and contract terms?",
+     "status": "requested"
+    },
+    {
+     "id": "B:switching",
+     "what": "What does it cost this buyer to switch, when is the buyer free to switch, and is the horizon long enough for the saving to repay the switching cost?",
+     "status": "requested"
+    }
+   ]
+  }
+
+$ python tools/conversationalist.py ask --session S-demo-profile --turn u-1 --kind research --slug d-01-r-1 --question 'For the invoice job, what are each model'"'"'s price per attempt, chance an attempt succeeds, latency, retry limit, capacity and availability date, and what does switching cost this buyer and when is it free to switch?' --done-when 'Return every figure with a locator, or name the ones that could not be found. Bound: The two providers'"'"' published price and limits pages, the buyer'"'"'s contract, and the buyer'"'"'s own pilot logs; no forecasts.'
+  {
+   "receipt": "T-0003",
+   "say": "Recorded as T-0003: the d-01-r-1 check. I will bring it back when it lands. It is in the local ledger, not yet shared."
+  }
+
+$ python tools/discovery.py filed --topic model-choice D-01 --request R-1 --ticket T-0003
+  {
+   "stage": "waiting for research"
+  }
+
+  [stand-in research worker: the result below is a fixture; nothing was fetched]
+$ python tools/coordinator.py claim --worker research-agent --kind research
+  {
+   "claimed": "T-0003",
+   "attempt_id": "T-0003#a1-ebb4ee"
+  }
+
+$ python tools/coordinator.py complete T-0003 --attempt-id 'T-0003#a1-ebb4ee' --summary 'HYPOTHETICAL FIXTURE, figures as in system/methods/examples/deployment-case.json. A: 0.50 per attempt, 92% per attempt, 10 s, 3 attempts, capacity 5,000 a day, available now. B: 0.15 per attempt, 80% per attempt, 14 s, 4 attempts, capacity 3,000 a day, available from day 90. Buyer: 97% of jobs inside 45 s, 2,000 a day, a failed job costs 2.00 in manual handling; contract lock on A to day 120; moving to B costs 60,000 once.' --sources system/methods/examples/deployment-case.json --uncertainty 'All figures are invented for the demonstration.'
+  {
+   "ticket": "T-0003",
+   "state": "completed"
+  }
+
+--- The arithmetic of the worked case: retries, latency, access, switching, by horizon
+
+$ python tools/discovery.py case --file /home/user/superRepo/system/methods/examples/deployment-case.json --topic model-choice --attach D-01
+  HYPOTHETICAL CASE: every figure is invented to show the method; none describes a real model.
+  Job: Turn one supplier invoice into a checked ledger entry
+  Buyer needs: 97% of jobs done inside 45 s, 2000 jobs a day; a failed job costs 2.00. Incumbent: A; locked until day 120.
+  
+  model  benchmark day usable from attempts job success  cost / successful job  eligible
+  A                  0           0        3      0.9995                 0.5445  yes
+  B                 75          90        3      0.9920                 0.2036  yes
+  
+  First to the benchmark: A. By horizon, for this buyer:
+      90 days: stay on A (total 98010.54; staying would cost 98010.54). 'First to the benchmark wins' agrees.
+           B: not usable before day 90, which is past this horizon
+     180 days: stay on A (total 196021.08; staying would cost 196021.08). 'First to the benchmark wins' agrees.
+           B: switch on day 120, saves 681.75 a day, switching cost 60000.00 repaid after 88.0 days; 60 days remain
+     365 days: switch from A to B on day 120 (total 290458.93; staying would cost 397487.19). 'First to the benchmark wins' predicts the other model.
+           B: switch on day 120, saves 681.75 a day, switching cost 60000.00 repaid after 88.0 days; 245 days remain
+
+  CHECK ok   A is first to the benchmark
+  CHECK ok   B costs less per successful job once both clear the requirements
+  CHECK ok   the answer depends on the horizon: A at 90 and 180 days, B at 365
+--- The same case with a 25 s latency budget: B gets one attempt, misses the quality requirement, and A wins at every horizon
+
+$ python tools/discovery.py case --file '<scratch>/case-tight-latency.json'
+  HYPOTHETICAL CASE: every figure is invented to show the method; none describes a real model.
+  Job: Turn one supplier invoice into a checked ledger entry
+  Buyer needs: 97% of jobs done inside 25 s, 2000 jobs a day; a failed job costs 2.00. Incumbent: A; locked until day 120.
+  
+  model  benchmark day usable from attempts job success  cost / successful job  eligible
+  A                  0           0        2      0.9936                 0.5564  yes
+  B                 75          90        1      0.8000                 0.6875  no: job success 0.800 is below the required 0.970 with the 1 attempt(s) the latency budget allows
+  
+  First to the benchmark: A. By horizon, for this buyer:
+      90 days: stay on A (total 100144.98; staying would cost 100144.98). 'First to the benchmark wins' agrees.
+           B: not eligible (job success 0.800 is below the required 0.970 with the 1 attempt(s) the latency budget allows)
+     180 days: stay on A (total 200289.96; staying would cost 200289.96). 'First to the benchmark wins' agrees.
+           B: not eligible (job success 0.800 is below the required 0.970 with the 1 attempt(s) the latency budget allows)
+     365 days: stay on A (total 406143.53; staying would cost 406143.53). 'First to the benchmark wins' agrees.
+           B: not eligible (job success 0.800 is below the required 0.970 with the 1 attempt(s) the latency budget allows)
+
+$ python tools/discovery.py evidence --topic model-choice D-01 --request R-1 --reading both-scoped --note 'The figures put A ahead until B is usable and the lock ends, and B ahead after that when the horizon repays switching.' --answers 'quality_threshold=Both clear 97%: A 99.9% and B 99.2% with three attempts.' --answers 'latency_threshold=Both fit: three attempts each inside 45 s (B is capped at three by the budget, not by its retry limit).' --answers 'retries=Cost per successful job 0.5445 on A and 0.2036 on B, counting retries and failed jobs.' --answers 'access=A available now at 5,000 a day; B from day 90 at 3,000 a day; the buyer needs 2,000.' --answers 'switching=Locked to A until day 120; moving costs 60,000, repaid after 88 days of saving.'
+  {
+   "stage": "evidence in; resolve next",
+   "unknown": [
+    {
+     "id": "S:survives_or_changes",
+     "what": "what survives and what changes",
+     "status": "open"
+    }
+   ]
+  }
+
+$ python tools/discovery.py resolve --topic model-choice D-01 --outcome both-survive-scoped --reason 'Each reading is right over a different stretch of time and for a different buyer.' --rule-scope 'Before the later model clears the requirements and is available, and for a buyer whose lock or switching cost outlasts the horizon (here: 90 and 180 days).' --rival-scope 'After both clear quality and latency, for a buyer free to switch with a horizon that repays it (here: 365 days).' --survives 'Benchmark order still says who is usable first.' --change 'rule:Benchmark order alone no longer predicts the deployment choice; compare cost per successful job after the requirements are cleared, then access and switching.'
+  {
+   "stage": "resolved: both-survive-scoped",
+   "next": "a change at the rule or distinction level is a framework change: `propose`, then William decides"
+  }
+
+$ python tools/discovery.py propose --topic model-choice D-01 --op add-rule --statement 'Being first to a benchmark predicts deployment only until a second model clears the buyer'"'"'s quality and latency requirements. After that, compare cost per successful job (with retries and failed jobs), then check access, then check whether the horizon repays switching.' --scope 'A buyer choosing a model for one defined job with stated quality, latency and volume requirements' --changes-if 'A buyer free to switch, with a horizon that repays it, stays on the dearer first mover for a reason not in this list' --objection 'Built on one invented case; the list of constraints may be incomplete (compliance, integration risk).'
+  {
+   "proposal": {
+    "id": "P-1",
+    "op": "add-rule",
+    "level": "rule",
+    "change": {
+     "statement": "Being first to a benchmark predicts deployment only until a second model clears the buyer's quality and latency requirements. After that, compare cost per successful job (with retries and failed jobs), then check access, then check whether the horizon repays switching.",
+     "scope": "A buyer choosing a model for one defined job with stated quality, latency and volume requirements",
+     "changes_if": "A buyer free to switch, with a horizon that repays it, stays on the dearer first mover for a reason not in this list",
+     "hidden_assumption": null,
+     "target": null
+    },
+    "base_framework_revision": 0,
+    "status": "awaiting-approval",
+    "proposed": "2026-11-30T19:47:31+00:00",
+    "evidence": [
+     "E-1"
+    ],
+    "surviving_objection": "Built on one invented case; the list of constraints may be incomplete (compliance, integration risk).",
+    "digest": "cfa55fde877f7b16",
+    "ref": "model-choice/D-01/P-1",
+    "ask_william": "From \"Model A reached the 90 percent mark on the invoice-extraction benchmark 75 days before model B. (Hypothetical.)\" the evidence came out as both-survive-scoped. I propose to adopt this as a rule for this topic: \"Being first to a benchmark predicts deployment only until a second model clears the buyer's quality and latency requirements. After that, compare cost per successful job (with retries and failed jobs), then check access, then check whether the horizon repays switching.\" It would apply to: A buyer choosing a model for one defined job with stated quality, latency and volume requirements It would change if: A buyer free to switch, with a horizon that repays it, stays on the dearer first mover for a reason not in this list Still against it: Built on one invented case; the list of constraints may be incomplete (compliance, integration risk). Do you approve or reject?"
+   }
+  }
+
+--- Human approval: William approves; only then is the framework revised
+
+$ python tools/conversationalist.py open --session S-demo-profile
+  {
+   "framework_proposals": [
+    {
+     "proposal": "model-choice/D-01/P-1",
+     "op": "add-rule",
+     "level": "rule",
+     "digest": "cfa55fde877f7b16",
+     "ask_william": "From \"Model A reached the 90 percent mark on the invoice-extraction benchmark 75 days before model B. (Hypothetical.)\" the evidence came out as both-survive-scoped. I propose to adopt this as a rule for this topic: \"Being first to a benchmark predicts deployment only until a second model clears the buyer's quality and latency requirements. After that, compare cost per successful job (with retries and failed jobs), then check access, then check whether the horizon repays switching.\" It would apply to: A buyer choosing a model for one defined job with stated quality, latency and volume requirements It would change if: A buyer free to switch, with a horizon that repays it, stays on the dearer first mover for a reason not in this list Still against it: Built on one invented case; the list of constraints may be incomplete (compliance, integration risk). Do you approve or reject?"
+    }
+   ]
+  }
+
+  CHECK ok   the proposal waits in the Conversationalist's context
+$ python tools/conversationalist.py turn --session S-demo-profile --speaker partner --text 'From "Model A reached the 90 percent mark on the invoice-extraction benchmark 75 days before model B. (Hypothetical.)" the evidence came out as both-survive-scoped. I propose to adopt this as a rule for this topic: "Being first to a benchmark predicts deployment only until a second model clears the buyer'"'"'s quality and latency requirements. After that, compare cost per successful job (with retries and failed jobs), then check access, then check whether the horizon repays switching." It would apply to: A buyer choosing a model for one defined job with stated quality, latency and volume requirements It would change if: A buyer free to switch, with a horizon that repays it, stays on the dearer first mover for a reason not in this list Still against it: Built on one invented case; the list of constraints may be incomplete (compliance, integration risk). Do you approve or reject?'
+  {
+   "turn": "u-2"
+  }
+
+  CHECK ok   framework is still at revision 0 before the decision
+$ python tools/conversationalist.py turn --session S-demo-profile --speaker william --text 'Approved. Use that rule for this topic, and keep the objection attached to it.'
+  {
+   "turn": "u-3",
+   "kind": "turn",
+   "corrects": null
+  }
+
+$ python tools/conversationalist.py decide --session S-demo-profile --turn u-3 --proposal model-choice/D-01/P-1 --verdict approve
+  {
+   "decision": "DC-1",
+   "verdict": "approve",
+   "proposal": "model-choice/D-01/P-1",
+   "turn": "u-3",
+   "digest": "cfa55fde877f7b16",
+   "apply_with": [
+    "python",
+    "tools/discovery.py",
+    "apply-decision",
+    "--topic",
+    "model-choice",
+    "D-01",
+    "--session",
+    "S-demo-profile",
+    "--decision",
+    "DC-1"
+   ],
+   "note": "recorded; the framework changes only when the Interpreter applies this decision"
+  }
+
+$ python tools/discovery.py apply-decision --topic model-choice D-01 --session S-demo-profile --decision DC-1
+  {
+   "trace": "D-01",
+   "topic": "model-choice",
+   "mode": "profile",
+   "profile": "ai-competition",
+   "stage": "adopted",
+   "unknown": [],
+   "applied": "approved",
+   "framework_revision": 1,
+   "framework_changed": true,
+   "changed": "FR-01",
+   "decision": {
+    "session": "S-demo-profile",
+    "decision": "DC-1",
+    "turn": "u-3",
+    "verdict": "approve",
+    "reason": null,
+    "words": "Approved. Use that rule for this topic, and keep the objection attached to it.",
+    "decided": "2026-11-30T19:47:32+00:00"
+   },
+   "path": "topics/model-choice/framework/framework-r1.json"
+  }
+
+  CHECK ok   approval writes framework revision 1
+$ python tools/discovery.py framework --topic model-choice
+  {
+   "schema_version": 1,
+   "topic": "model-choice",
+   "revision": 1,
+   "previous_revision": null,
+   "rules": [
+    {
+     "id": "FR-01",
+     "statement": "Being first to a benchmark predicts deployment only until a second model clears the buyer's quality and latency requirements. After that, compare cost per successful job (with retries and failed jobs), then check access, then check whether the horizon repays switching.",
+     "scope": "A buyer choosing a model for one defined job with stated quality, latency and volume requirements",
+     "changes_if": "A buyer free to switch, with a horizon that repays it, stays on the dearer first mover for a reason not in this list",
+     "hidden_assumption": null,
+     "status": "adopted",
+     "evidence": [
+      "D-01:E-1"
+     ],
+     "surviving_objection": "Built on one invented case; the list of constraints may be incomplete (compliance, integration risk).",
+     "adopted_by": {
+      "discovery": "D-01",
+      "proposal": "P-1",
+      "digest": "cfa55fde877f7b16",
+      "session": "S-demo-profile",
+      "decision": "DC-1",
+      "turn": "u-3",
+      "verdict": "approve",
+      "reason": null,
+      "words": "Approved. Use that rule for this topic, and keep the objection attached to it.",
+      "decided": "2026-11-30T19:47:32+00:00"
+     }
+    }
+   ],
+   "distinctions": [],
+   "approval": {
+    "discovery": "D-01",
+    "proposal": "P-1",
+    "digest": "cfa55fde877f7b16",
+    "session": "S-demo-profile",
+    "decision": "DC-1",
+    "turn": "u-3",
+    "verdict": "approve",
+    "reason": null,
+    "words": "Approved. Use that rule for this topic, and keep the objection attached to it.",
+    "decided": "2026-11-30T19:47:32+00:00"
+   },
+   "profile": "ai-competition",
+   "written": "2026-11-30T19:47:32+00:00"
+  }
+
+  CHECK ok   the adopted rule names William's turn and words
+$ python tools/discovery.py emit-map --topic model-choice D-01 --question 'Which model should the finance team run its invoice workload on over the next year?'
+  {
+   "map": "topics/model-choice/claims/map-r1.json",
+   "revision": 1,
+   "claims": [
+    "C-01",
+    "C-02"
+   ],
+   "rival": "RV-01",
+   "rival_status": "settled",
+   "gaps": [],
+   "requests": 0
+  }
+
+$ python tools/discovery.py show --topic model-choice D-01
+  Discovery D-01  topic model-choice  mode profile (profile ai-competition)
+  Stage: adopted
+  
+    framing  what_competition: Which model does one finance team's invoice workload run on; not who reached a benchmark first.
+    framing  for_whom: A buyer already running A under contract, 2,000 invoices a day.
+    framing  time_horizon: The next 365 days, with checks at 90 and 180.
+  1 observation        [G] Model A reached the 90 percent mark on the invoice-extraction benchmark 75 days before model B. (Hypothetical.)  (system/methods/examples/deployment-case.json — models.A.benchmark_day, models.B.benchmark_day)  layer: capability
+  2 supposed to predict (decision) The finance team should run its invoice workload on A for the next year  layer: adoption
+    already covered?   unexplained
+    proposed rule      The model that reaches a capability benchmark first is the one a buyer should deploy.
+  3 hidden assumption  A benchmark lead carries through to the cost of a finished job for this buyer, and the buyer has no cheaper option it is free to move to.
+  4 strongest rival    Once both models clear the buyer's quality and latency requirements, the one with the lower cost per successful job wins the workload, as soon as access and switching allow.  (assumes: Above the requirement extra capability buys nothing for this job; retries can lift a weaker model over the requirement inside the latency budget.)
+  5 where they diverge B has cleared the requirements and is available, the buyer's contract lock on A has ended, and the horizon is long enough to repay the cost of switching
+       rule predicts:  the buyer stays on A
+       rival predicts: the buyer moves to B
+  6 evidence request   R-1 [T-0003] For the invoice job, what are each model's price per attempt, chance an attempt succeeds, latency, retry limit, capacity and availability date, and what does switching cost this buyer and when is it free to switch?
+       done when: Return every figure with a locator, or name the ones that could not be found.   bound: The two providers' published price and limits pages, the buyer's contract, and the buyer's own pilot logs; no forecasts.
+    evidence E-1 from T-0003 (ok), read for: both-scoped
+       HYPOTHETICAL FIXTURE, figures as in system/methods/examples/deployment-case.json. A: 0.50 per attempt, 92% per attempt, 10 s, 3 attempts, capacity 5,000 a day, available now. B: 0.15 per attempt, 80% per attempt, 14 s, 4 attempts, capacity 3,000 a day, available from day 90. Buyer: 97% of jobs inside 45 s, 2,000 a day, a failed job costs 2.00 in manual handling; contract lock on A to day 120; moving to B costs 60,000 once.
+  7 survives / changes both-survive-scoped: Each reading is right over a different stretch of time and for a different buyer.
+       survives: Benchmark order still says who is usable first.
+       changes (rule): Benchmark order alone no longer predicts the deployment choice; compare cost per successful job after the requirements are cleared, then access and switching.
+    proposal P-1 add-rule [approved] by S-demo-profile/DC-1 at turn u-3: "Approved. Use that rule for this topic, and keep the objection attached to it."
+
+$ python tools/discovery.py validate --topic model-choice D-01
+  discovery: D-01: ok
+
+$ python tools/conversationalist.py open --session S-demo-profile
+  {
+   "framework_proposals": [],
+   "interpreter_map": {
+    "status": "present",
+    "path": "<scratch>/topics/model-choice/claims/map-r1.json",
+    "owner": "superrepo",
+    "revision": 1,
+    "claims": 2,
+    "open_rivals": [],
+    "important_unraised": [
+     {
+      "id": "C-01",
+      "title": "Proposed rule",
+      "level": "I",
+      "missed_if_skipped": "The decision \"The finance team should run its invoice workload on A for the next year\" would rest on an assumption nobody stated: A benchmark lead carries through to the cost of a finished job for this buyer, and the buyer has no cheaper option it is free to move to."
+     },
+     {
+      "id": "C-02",
+      "title": "Rival reading",
+      "level": "I",
+      "missed_if_skipped": "The proposed rule would look like the only reading of the observation."
+     }
+    ]
+   }
+  }
+
+  CHECK ok   nothing is left waiting for William
+--- Unknown detection, the other way: a later observation the adopted rule already covers needs no loop
+
+$ python tools/discovery.py open --topic model-choice --profile ai-competition --observation 'Model C reached the same benchmark 30 days before model D. (Hypothetical.)' --ref system/methods/examples/deployment-case.json --locator 'n/a (invented)' --tag G --layer capability --predicts 'A buyer should deploy C' --predicts-kind decision --predicts-layer adoption --coverage covered --covered-by FR-01 --coverage-note 'FR-01 says what to compare; this is a new case of it, not a new rule.'
+  {
+   "trace": "D-02",
+   "stage": "covered by FR-01; no loop needed",
+   "coverage": {
+    "verdict": "covered",
+    "rules": [
+     "FR-01"
+    ],
+    "framework_revision": 1,
+    "note": "FR-01 says what to compare; this is a new case of it, not a new rule."
+   }
+  }
+
+  CHECK ok   a covered observation closes at once
+
+====================================================================================================
+RESULT
+====================================================================================================
+
+Every step behaved as the method requires: refusals were refused, the unresolved case kept both
+readings, the rejection changed nothing, and the approval produced framework revision 1.

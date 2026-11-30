@@ -1,0 +1,65 @@
+{
+  "schema_version": 1,
+  "id": "ai-competition",
+  "title": "AI competition",
+  "status": "optional domain profile for the discovery loop (LIFE-004); the loop runs without it",
+  "about": "What a claim about 'who is ahead in AI' must keep apart before it predicts anything. The profile holds questions and distinctions only. It holds no facts about any company or model: those arrive as evidence through research tickets.",
+  "framing": [
+    {"key": "what_competition", "ask": "What competition is this: what exactly is being won or lost (a benchmark date, a contract, a workload, revenue, a standard)?"},
+    {"key": "for_whom", "ask": "For whom: whose decision or outcome is the observation supposed to predict (a buyer choosing a model for one job, a lab, an investor, a regulator)?"},
+    {"key": "time_horizon", "ask": "Over what time horizon is the prediction meant to hold (the date of the announcement, one budget cycle, several years)?"}
+  ],
+  "layers": [
+    {
+      "id": "frontier-training",
+      "name": "Frontier training",
+      "measures": "Who can train the next largest model: compute, data, talent, capital, time to train.",
+      "does_not_establish": "That the trained model is better at a given job, or that anyone can use it."
+    },
+    {
+      "id": "capability",
+      "name": "Capability",
+      "measures": "What a released model can do on a stated test: benchmark scores, the date a threshold was first reached.",
+      "does_not_establish": "What a successful job costs, how long it takes, or whether a buyer can get access."
+    },
+    {
+      "id": "deployment-economics",
+      "name": "Deployment economics",
+      "measures": "What one successful job costs a stated buyer once the model clears that buyer's quality and latency requirements: price per attempt, retries, failures, capacity.",
+      "does_not_establish": "That buyers actually move; an incumbent with a switching cost can stay on the dearer option."
+    },
+    {
+      "id": "adoption",
+      "name": "Adoption",
+      "measures": "What buyers actually run in production, and for how long: contracts, usage, renewals, switching.",
+      "does_not_establish": "Which model is more capable; adoption follows access, contracts and switching cost as well as quality."
+    }
+  ],
+  "bridges": [
+    {
+      "from": "frontier-training",
+      "to": "capability",
+      "conditions": [
+        {"key": "training_to_capability", "ask": "Does the larger or earlier training run show up as a measured capability gain on the test that matters here, and by when?"}
+      ]
+    },
+    {
+      "from": "capability",
+      "to": "deployment-economics",
+      "conditions": [
+        {"key": "quality_threshold", "ask": "Do both options clear the buyer's quality requirement for this job? Above the requirement, a higher score may buy nothing."},
+        {"key": "latency_threshold", "ask": "Do both options finish inside the buyer's latency budget, counting the retries needed to reach the quality requirement?"},
+        {"key": "retries", "ask": "What does one successful job cost on each option: price per attempt, the chance an attempt succeeds, the number of retries, and the cost of a job that still fails?"},
+        {"key": "access", "ask": "Can this buyer get each option from the date in question: availability, capacity for the buyer's volume, region and contract terms?"}
+      ]
+    },
+    {
+      "from": "deployment-economics",
+      "to": "adoption",
+      "conditions": [
+        {"key": "switching", "ask": "What does it cost this buyer to switch, when is the buyer free to switch, and is the horizon long enough for the saving to repay the switching cost?"}
+      ]
+    }
+  ],
+  "note": "Bridges chain. An observation about frontier training used to predict adoption must answer every condition on the way: training to capability, capability to deployment economics, deployment economics to adoption."
+}

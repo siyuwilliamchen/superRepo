@@ -1,0 +1,35 @@
+{
+  "hypothetical": true,
+  "about": "Worked case for the AI competition profile (LIFE-004). Every figure is invented to show the method. Model A and model B are not real models, and no number here is evidence about any company.",
+  "job": "Turn one supplier invoice into a checked ledger entry",
+  "requirements": {
+    "min_job_success": 0.97,
+    "latency_budget_s": 45,
+    "jobs_per_day": 2000,
+    "failure_cost": 2.0
+  },
+  "buyer": {"incumbent": "A", "locked_until_day": 120},
+  "horizons_days": [90, 180, 365],
+  "models": {
+    "A": {
+      "benchmark_day": 0,
+      "available_from_day": 0,
+      "price_per_attempt": 0.50,
+      "p_success": 0.92,
+      "latency_s": 10,
+      "max_attempts": 3,
+      "capacity_jobs_per_day": 5000,
+      "switching_cost_to": 0
+    },
+    "B": {
+      "benchmark_day": 75,
+      "available_from_day": 90,
+      "price_per_attempt": 0.15,
+      "p_success": 0.80,
+      "latency_s": 14,
+      "max_attempts": 4,
+      "capacity_jobs_per_day": 3000,
+      "switching_cost_to": 60000
+    }
+  }
+}

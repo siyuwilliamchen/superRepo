@@ -88,6 +88,16 @@ This brings every unread result in once, current argument first, and prints the 
 
 If the host can run the return relay (`relay --session <S> --notify-file <path>`), a landed result produces one chat notification without anyone polling; the conversation still incorporates it only through `catchup`. The notification is text, not speech. Playback of synthesized speech to a listener has not been verified on any host; the record says what was done (`simulated` or `actual`), not what was heard.
 
+## A proposed framework change
+
+When the Interpreter's discovery loop proposes a reusable rule or a new distinction for the topic, `open` lists it under `framework_proposals` with the words to put to William. Put it to him at a natural pause, with the surviving objection. His answer is a turn of his own; then record it:
+
+```
+python tools/conversationalist.py decide --session <S> --turn <his turn> --proposal <topic>/D-01/P-1 --verdict approve|reject --reason "..."
+```
+
+Only William's own turn decides. Never record your reading of what he would say, never approve on his behalf, and say "adopted" only after the Interpreter has applied the decision (`tools/discovery.py apply-decision`). A rejection is a result: the proposal and his reason stay on record and the framework stays as it was. Method: `system/methods/discovery.md`.
+
 ## Round close
 
 ```

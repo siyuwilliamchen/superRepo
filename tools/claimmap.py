@@ -20,7 +20,7 @@ The format is described in topics/<topic>/claims/FORMAT.md and enforced by valid
              domain, profile, governing_question, method, source_revisions, written, by,
              claims[], edges[], rivals[], gaps[], requests[]
   claim      id C-NN, title, conclusion, level (R S W V G I U), important (bool),
-             status (supported | qualified | open | unverified | not-found),
+             status (supported | qualified | open | unverified | not-found | refuted),
              evidence[] of {ref, locator, tag, note?}, inference, scope, changes_if,
              missed_if_skipped (required when important), read_here?
   edge       from, relation (requires | qualifies | contradicts | competes with |
@@ -54,7 +54,7 @@ LEVELS = {
     "U": "looked for, not found",
 }
 RELATIONS = ("requires", "qualifies", "contradicts", "competes with", "changes the consequence of")
-CLAIM_STATUS = ("supported", "qualified", "open", "unverified", "not-found")
+CLAIM_STATUS = ("supported", "qualified", "open", "unverified", "not-found", "refuted")   # refuted: kept on record after evidence went against it (discovery loop)
 RIVAL_STATUS = ("open", "settled")
 REQUEST_KINDS = ("research", "interpret")
 CLAIM_ID = re.compile(r"^C-\d{2,}$")

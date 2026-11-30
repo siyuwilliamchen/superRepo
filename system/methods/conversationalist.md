@@ -26,6 +26,7 @@ Coordinator's receipt is the only thing the partner may call "recorded".
 | `sessions/<S>/inbox.jsonl` | Written by the Coordinator; the Conversationalist owns the `read` flag | yes |
 | `sessions/<S>/spoken.jsonl`, `relays.jsonl` | What was said aloud (and how), what was pushed to a chat | yes |
 | `sessions/<S>/checkpoints/`, `briefs/` | Round checkpoints; frozen writing briefs | yes |
+| `sessions/<S>/decisions.jsonl` | William's approvals and rejections of proposed framework changes (`decide`, added 2026-11-30): decision id, his turn and words, the proposal and the digest of the version he was shown | yes |
 | `.local/workflow/relays/<S>.json`, `.local/workflow/spoken/` | Relay heartbeat; synthesized audio | no |
 
 ## Acknowledgment levels, told apart
@@ -115,6 +116,16 @@ contested and deferred points, open tickets with acknowledgment, and the last de
 `brief` refuses while an outstanding ticket's claims intersect the lead claims, naming the ticket
 and the claims; `--accept-limitation` writes the limitation into the brief and files the `write`
 ticket. No draft exists before the authorising turn.
+
+## Decisions on framework changes (LIFE-004, 2026-11-30)
+
+`open` lists, under `framework_proposals`, each change the Interpreter's discovery loop has
+proposed for the topic and this session has not decided. `decide --turn <u-N> --proposal
+<topic>/<D-NN>/<P-N> --verdict approve|reject` records William's answer. It is refused unless the
+turn exists and was spoken by William, the session is on the proposal's topic, and the proposal is
+still waiting. The tool writes `decisions.jsonl` and one coverage line; it does not touch the
+trace or the framework. The Interpreter applies the decision with `tools/discovery.py
+apply-decision`. Method and limits: [discovery](discovery.md).
 
 ## Where this departs from the design
 

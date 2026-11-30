@@ -1,0 +1,27 @@
+{
+ "schema_version": 1,
+ "id": "T-0010",
+ "kind": "build",
+ "from": "conversationalist",
+ "project": "superrepo",
+ "topic": "liveos-conversation",
+ "origin": {
+  "session": "S-life-004-2026-11-30",
+  "turn": "u-1",
+  "round": 1
+ },
+ "request_key": "S-life-004-2026-11-30/u-1/life-004-discovery-loop",
+ "question_revision": 1,
+ "input_revision": "git:e4abbbcf1467e62d2105cb58432b1e137c9582b1",
+ "claim_refs": [],
+ "question": "LIFE-004: implement the general Interpreter discovery and correction loop (unknown detection, structural inference, counterexample retrieval, framework revision with human approval), with AI competition as the first optional domain profile and a hypothetical worked deployment case.",
+ "scope_ref": "topics/liveos-conversation/index.md",
+ "evidence_needed": null,
+ "done_when": "General mode runs without a profile and traces observation, prediction, hidden assumption, strongest rival, diverging case, bounded evidence request, what survives or changes; unresolved rivals are kept when evidence is insufficient; retrieval goes through research tickets; a framework change is adopted only on William's recorded approval; runnable evidence covers general mode and the profile, with an approval and a rejection; changes are on an isolated branch with a commit and test results; nothing is merged.",
+ "after_success": null,
+ "return_to": {
+  "session": "S-life-004-2026-11-30",
+  "topic": "liveos-conversation"
+ },
+ "submitted": "2026-11-30T19:48:54+00:00"
+}

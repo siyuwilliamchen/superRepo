@@ -21,6 +21,7 @@ conversation survive a restart, a provider switch or a dead device.
   relay         push a chat notification when a result lands (no conversation polling)
   checkpoint    round close: everything the next session needs to start
   brief         freeze the writing brief and hand it to the Writer through the Coordinator
+  decide        William's approval or rejection of a proposed framework change, tied to his turn
   status        the three views, tickets and acknowledgments
 
 All ticket traffic goes through tools/coordinator.py as a separate process: this tool never
@@ -427,7 +428,22 @@ def context_of(s):
             "tickets": tickets,
             "pending_local_requests": [p["request_key"] for p in s.pending()],
             "unread_results": len(inbox) - s.state["inbox_cursor"],
+            "framework_proposals": framework_proposals(topic, s),
             "relay": relay_state(s)}
+
+
+def framework_proposals(topic, s):
+    """Framework changes the Interpreter's discovery loop has proposed and William has not yet
+    decided, read only. The partner puts each to him in its own words; nothing is adopted until
+    `decide` records his answer."""
+    if not topic or not vaults.resolve(f"topics/{topic}/discovery"):
+        return []
+    try:
+        import discovery
+        decided = {d["proposal"] + "#" + d["digest"] for d in read_jsonl(s.dir / "decisions.jsonl")}
+        return [p for p in discovery.pending(topic) if p["proposal"] + "#" + p["digest"] not in decided]
+    except (Exception, SystemExit) as e:
+        return [{"status": f"discovery traces unreadable: {type(e).__name__}: {e}"}]
 
 
 def interpreter_map(topic, coverage):
@@ -919,6 +935,49 @@ def cmd_brief(a):
     return 0
 
 
+def cmd_decide(a):
+    """Record William's decision on one proposed framework change. The decision names the turn in
+    which he said it and the exact version of the proposal he was shown; tools/discovery.py
+    adopts nothing without this record. This tool does not touch the trace or the framework."""
+    s = Session(a.session)
+    turn = next((t for t in s.turns() if t["id"] == a.turn), None)
+    if not turn:
+        raise SystemExit(f"conversationalist: no turn {a.turn}; a decision names the turn William said it in")
+    if turn["speaker"] != "william":
+        raise SystemExit(f"conversationalist: {a.turn} was spoken by the partner; only William's own turn "
+                         f"approves or rejects a framework change")
+    parts = a.proposal.split("/")
+    if len(parts) != 3:
+        raise SystemExit("conversationalist: a proposal is named <topic>/<D-NN>/<P-N>")
+    topic, did, pid = parts
+    if topic != s.state.get("topic"):
+        raise SystemExit(f"conversationalist: this session is on topic {s.state.get('topic')}, not {topic}")
+    import discovery
+    trace = discovery.load_trace(topic, did)
+    prop = next((p for p in trace.get("proposals", []) if p["id"] == pid), None)
+    if not prop:
+        raise SystemExit(f"conversationalist: {did} has no proposal {pid}")
+    if prop["status"] != "awaiting-approval":
+        raise SystemExit(f"conversationalist: {a.proposal} is {prop['status']}; there is nothing to decide")
+    digest = discovery.proposal_digest(trace, prop)
+    prior = read_jsonl(s.dir / "decisions.jsonl")
+    if any(d["proposal"] == a.proposal and d["digest"] == digest for d in prior):
+        raise SystemExit(f"conversationalist: {a.proposal} already has a decision in this session")
+    rec = {"id": f"DC-{len(prior) + 1}", "at": now(), "turn": a.turn, "verdict": a.verdict,
+           "proposal": a.proposal, "digest": digest, "reason": a.reason, "words": turn["text"],
+           "shown": prop["ask_william"]}
+    co.append_jsonl(s.dir / "decisions.jsonl", rec)
+    s.set_coverage(a.proposal, "understood" if a.verdict == "approve" else "contested", a.turn,
+                   f"framework change {a.verdict}d ({rec['id']})")
+    print(json.dumps({"decision": rec["id"], "verdict": a.verdict, "proposal": a.proposal, "turn": a.turn,
+                      "digest": digest,
+                      "apply_with": ["python", "tools/discovery.py", "apply-decision", "--topic", topic, did,
+                                     "--session", s.id, "--decision", rec["id"]],
+                      "note": "recorded; the framework changes only when the Interpreter applies this decision"},
+                     ensure_ascii=False, indent=1))
+    return 0
+
+
 def cmd_status(a):
     s = Session(a.session)
     view = {"session": s.id, "governing_question": s.state["question"],
@@ -932,6 +991,7 @@ def cmd_status(a):
             "pending_local": [p["request_key"] for p in s.pending()],
             "inbox": {"total": len(s.inbox()), "incorporated": s.state["inbox_cursor"],
                       "relayed": s.state["relay_cursor"]},
+            "decisions": read_jsonl(s.dir / "decisions.jsonl"),
             "spoken": read_jsonl(s.dir / "spoken.jsonl"), "relay": relay_state(s),
             "checkpoints": [p.name for p in s.checkpoints()]}
     if a.json:
@@ -1019,6 +1079,13 @@ def main():
     b.add_argument("--budget", default="one sitting"); b.add_argument("--figures", default=None)
     b.add_argument("--accept-limitation", dest="accept_limitation", action="store_true")
     b.set_defaults(func=cmd_brief)
+
+    dc = S(sub.add_parser("decide"))
+    dc.add_argument("--turn", required=True, help="William's turn that carries the decision")
+    dc.add_argument("--proposal", required=True, help="<topic>/<D-NN>/<P-N>")
+    dc.add_argument("--verdict", required=True, choices=["approve", "reject"])
+    dc.add_argument("--reason", default=None)
+    dc.set_defaults(func=cmd_decide)
 
     st = S(sub.add_parser("status")); st.add_argument("--json", action="store_true"); st.set_defaults(func=cmd_status)
 
