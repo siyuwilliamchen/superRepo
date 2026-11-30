@@ -333,6 +333,29 @@ class HumanApproval(Loop):
                       self.refused("conversationalist.py", "decide", "--session", "S-2", "--turn", t,
                                    "--proposal", p["ref"], "--verdict", "approve"))
 
+    def test_an_approval_against_a_framework_that_has_moved_is_stale(self):
+        p1 = self.resolved_with_proposal()
+        turn = self.cv("turn", "--session", "S-1", "--speaker", "william", "--text", "And the second survey?")["turn"]
+        self.open_general()
+        self.to_rival(did="D-02")
+        q = "What does the second archive show?"
+        self.request(did="D-02", question=q)
+        self.file_and_return(turn, did="D-02", question=q)
+        self.d("evidence", "--topic", "trees", "D-02", "--request", "R-1", "--reading", "rule", "--note", "falls")
+        self.d("resolve", "--topic", "trees", "D-02", "--outcome", "rule-survives", "--reason", "fell", "--change", "rule:adopt")
+        p2 = self.d("propose", "--topic", "trees", "D-02", "--op", "add-rule", "--statement", "A second rule.",
+                    "--scope", "s", "--changes-if", "c")["proposal"]
+        self.assertEqual(p2["base_framework_revision"], 0)
+        self.d(*self.decide(p1, "approve")["apply_with"][2:])
+        dc2 = self.decide(p2, "approve")
+        self.assertIn("propose again", self.refused("discovery.py", *dc2["apply_with"][2:]))
+        self.assertEqual(self.fw_files(), ["framework-r1.json"])
+        self.assertEqual(self.trace(did="D-02")["proposals"][0]["status"], "stale")
+        p3 = self.d("propose", "--topic", "trees", "D-02", "--op", "add-rule", "--statement", "A second rule.",
+                    "--scope", "s", "--changes-if", "c")["proposal"]
+        self.assertEqual((p3["id"], p3["base_framework_revision"]), ("P-2", 1))
+        self.assertEqual(self.d(*self.decide(p3, "approve")["apply_with"][2:])["framework_revision"], 2)
+
     def test_proposal_must_match_the_level_the_evidence_reached(self):
         turn = self.session("trees")
         self.open_general()

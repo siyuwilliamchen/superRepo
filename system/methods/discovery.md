@@ -3,7 +3,7 @@
 LIFE-004, minimum prototype. Built 2026-11-30 on the Interpreter (`system/agents/interpreter.md`),
 the claim map (`tools/claimmap.py`), research tickets (`system/methods/coordinator.md`) and the
 Conversationalist (`system/methods/conversationalist.md`).
-Code: `tools/discovery.py`. Tests: `tools/tests/test_discovery.py` (30 tests).
+Code: `tools/discovery.py`. Tests: `tools/tests/test_discovery.py` (31 tests).
 Runnable evidence: `python tools/discovery_demo.py`; its transcript of 2026-11-30 is
 `docs/evidence/LIFE-004-discovery-loop-run.txt`.
 
